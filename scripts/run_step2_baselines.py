@@ -13,10 +13,12 @@ Additionally:
     (run step2_hgb_nmthr; written only when it converges to strictly
     increasing in-span cutoffs AND improves OOF QWK; the cutoffs are fit on
     OOF data so the improvement is optimistically biased by construction);
-  * a paired fold-block bootstrap QWK difference HGB vs DummyRegressor(median),
-    recorded as bootstrap_ci95 on the HGB run;
+  * a paired row-level bootstrap QWK difference HGB vs DummyRegressor(median),
+    recorded as bootstrap_ci95 on the HGB run (the frozen src/metrics_qwk helper
+    resamples rows with replacement; fold_ids feed only per-fold diagnostics);
   * one candidate submission at runs/step2_hgb/submission.csv, with quality
-    cast to int64 by write_int_submission() before validate_submission.py.
+    cast to int64 by write_int_submission() and self-validated via
+    validate_submission.py before the run exits.
 
 Usage:
     .venv/bin/python scripts/run_step2_baselines.py [--overwrite] [--no-nm]
@@ -52,13 +54,28 @@ MID_CUTOFFS = [3.5, 4.5, 5.5, 6.5, 7.5]
 SEED = 42
 FRACTIONAL_CUTOFF_NOTE = (
     "cutoffs are fractional midpoint thresholds by design (task mandate): a "
-    "prediction >= cutoff maps to the upper class, predictions clipped to [3, 8]"
+    "prediction >= cutoff maps to the upper class, predictions clipped to [3, 8]; "
+    "the submission helper instead rounds with np.rint, which agrees with the "
+    "cutoff mapping at 3.5/5.5/7.5 but maps an exact 4.5 to 4 and an exact 6.5 "
+    "to 6, one class below the scored mapping"
 )
 
 
 def load_sibling_module(name: str):
     """Import a module from scripts/ by path (no package in scripts/)."""
     path = Path(__file__).resolve().parent / f"{name}.py"
+    module_spec = importlib.util.spec_from_file_location(name, path)
+    if module_spec is None or module_spec.loader is None:
+        raise ImportError(f"cannot load {path}")
+    module = importlib.util.module_from_spec(module_spec)
+    sys.modules[name] = module
+    module_spec.loader.exec_module(module)
+    return module
+
+
+def load_root_module(name: str):
+    """Import a module from the repo root by path (validate_submission.py)."""
+    path = BASE_DIR / f"{name}.py"
     module_spec = importlib.util.spec_from_file_location(name, path)
     if module_spec is None or module_spec.loader is None:
         raise ImportError(f"cannot load {path}")
@@ -303,9 +320,13 @@ def main(argv: list[str] | None = None) -> int:
         if run_id == "step2_hgb":
             record["bootstrap_ci95"] = [bootstrap["ci_low"], bootstrap["ci_high"]]
             record["notes"] += (
-                f" bootstrap_ci95 = 95% CI of QWK(HGB) - QWK(dummy-median), "
-                f"paired fold-block bootstrap "
-                f"({args.n_resamples} resamples, seed {SEED})."
+                f" bootstrap_ci95 = 95% CI of the PAIRED DIFFERENCE "
+                f"QWK(HGB) - QWK(dummy-median), not a per-run CI: row-level "
+                f"paired bootstrap ({args.n_resamples} resamples, seed {SEED}; "
+                "frozen src/metrics_qwk resamples rows with replacement, "
+                "fold_ids only feed per-fold diagnostics). The dummy side is a "
+                "constant label, so this CI numerically equals the HGB-only "
+                "QWK CI around the difference point estimate."
             )
         run_schema.write_metrics(record, run_dir=args.runs_dir / run_id,
                                  overwrite=args.overwrite)
@@ -373,6 +394,16 @@ def main(argv: list[str] | None = None) -> int:
     submission_path = hgb_dir / "submission.csv"
     write_int_submission(as_series(test, "id"), test_pred, str(submission_path))
     print(f"wrote {submission_path}")
+
+    # AGENTS.md gate: validate the submission this run just wrote; fail the run
+    # if the Kaggle-upload gate would reject it.
+    sub_validate = load_root_module("validate_submission")
+    rc = sub_validate.main(["--submission", str(submission_path),
+                            "--train", str(args.data_dir / "train.csv")])
+    if rc != 0:
+        print(f"validate_submission FAILED on {submission_path} (exit {rc})",
+              file=sys.stderr)
+        return rc
 
     print("\nOOF QWK table (summarize_runs):")
     rows = run_schema.summarize_runs(args.runs_dir.resolve())

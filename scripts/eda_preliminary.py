@@ -598,10 +598,17 @@ def render_markdown(summary: dict[str, Any]) -> str:
     push("")
     push("## metrics.json")
     push("")
-    push("`runs/step2_eda/metrics.json` records a constant train-median sanity floor "
-         f"(OOF QWK {summary['sanity_oof_qwk']:.6f}) on the frozen folds so the "
-         "run_schema strict gate (every runs/* directory needs metrics.json) is "
-         "satisfied without inventing a model result. It is labeled as EDA sanity.")
+    if "sanity_oof_qwk" in summary:
+        push("`runs/step2_eda/metrics.json` records a constant train-median sanity "
+             f"floor (OOF QWK {summary['sanity_oof_qwk']:.6f}) on the frozen folds "
+             "so the run_schema strict gate (every runs/* directory needs "
+             "metrics.json) is satisfied without inventing a model result. It is "
+             "labeled as EDA sanity.")
+    else:
+        push("`runs/step2_eda/metrics.json` could NOT be written "
+             f"({summary.get('sanity_metrics_error', 'unknown error')}); the "
+             "run_schema strict gate requires metrics.json in every runs/* "
+             "directory, so this EDA run is incomplete.")
     push("")
     return "\n".join(lines)
 
