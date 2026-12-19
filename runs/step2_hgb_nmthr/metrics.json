@@ -32,7 +32,7 @@
     "alcohol"
   ],
   "dataset": "data/train.csv",
-  "git_commit": "c472865360baa78123918b2e5eddf45a884599ec",
+  "git_commit": "4c557b52f01e8ca973c2ed5477d788fdc381bb2c",
   "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
   "run_id": "step2_hgb_nmthr",
   "model_family": "gbm",
@@ -58,9 +58,9 @@
     3000,
     3000
   ],
-  "runtime_seconds": 0.535,
+  "runtime_seconds": 0.553,
   "notes": "Same step2_hgb out-of-fold predictions re-thresholded at Nelder-Mead cutoffs fit ON the OOF predictions (optimistically biased; the test set was not used by the optimizer). status=0 nit=62 nfev=148. Fixed-cutoff OOF QWK was 0.331319.",
-  "timestamp_utc": "2026-12-19T19:35:26+00:00",
+  "timestamp_utc": "2026-12-19T19:56:42+00:00",
   "fold_ids": [
     0,
     1,
