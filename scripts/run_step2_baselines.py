@@ -371,7 +371,12 @@ def main(argv: list[str] | None = None) -> int:
                             "at Nelder-Mead cutoffs fit ON the OOF predictions "
                             "(optimistically biased; the test set was not used by "
                             f"the optimizer). {reason}. Fixed-cutoff OOF QWK was "
-                            f"{fixed_qwk:.6f}."
+                            f"{fixed_qwk:.6f}. Scoring maps pred >= cutoff to the "
+                            "upper class; the task-mandated np.rint submission "
+                            "helper can map exact boundary predictions to a "
+                            "different class (the step2_hgb midpoint-cutoff note "
+                            "quantifies it). No submission is written at these "
+                            "NM cutoffs."
                         ),
                     },
                     run_dir=args.runs_dir / "step2_hgb_nmthr",

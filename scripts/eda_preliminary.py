@@ -506,7 +506,10 @@ def write_eda_metrics(train: pd.DataFrame, run_dir: Path,
             "by src/metrics_qwk.py on the frozen stratified folds. Cutoffs listed "
             "because run_schema requires them; this record predicts one constant "
             "label, so the fractional-cutoff and identical-fold (QWK 0.0) warnings "
-            "are expected by construction under --strict."
+            "are expected by construction under --strict. Scored mapping is "
+            "pred >= cutoff -> upper class; the step-2 submission helper instead "
+            "rounds with np.rint, so the two mappings can diverge at exact half "
+            "values (4.5, 6.5) - moot for this constant record."
         ),
     }
     return run_schema.write_metrics(record, run_dir=run_dir, overwrite=overwrite)
