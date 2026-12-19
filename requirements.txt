@@ -1,0 +1,8 @@
+# Project venv (in-repo .venv, created with uv on Python 3.12):
+#   uv venv .venv --python /usr/bin/python3 --seed
+#   uv pip install --python .venv/bin/python -r requirements.txt
+#   source .venv/bin/activate
+numpy==2.5.5
+pandas==3.1.2
+pytest==9.2.0
+scikit-learn==1.10.0

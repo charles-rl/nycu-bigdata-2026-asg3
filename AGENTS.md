@@ -1,0 +1,4 @@
+- Treat `./data` as read-only, no external datasets
+- Evaluate all models with `src/metrics_qwk.py` and run `validate_submission.py` before any Kaggle upload
+- Write all experiment outputs, OOF predictions, and plots to `runs/<run_id>/`
+- Every metric or table drafted for the report must be read directly from `runs/*/metrics.json`

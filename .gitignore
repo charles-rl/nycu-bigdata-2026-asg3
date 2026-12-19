@@ -2,3 +2,6 @@
 data/
 outputs/
 docs/temp/
+.venv/
+__pycache__/
+.pytest_cache/
