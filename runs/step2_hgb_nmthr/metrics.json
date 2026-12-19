@@ -1,0 +1,71 @@
+{
+  "seed": 42,
+  "labels": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "cutoffs": [
+    3.520024,
+    4.759763,
+    5.584845,
+    5.950717,
+    7.635725
+  ],
+  "n_train": 15000,
+  "n_val": 15000,
+  "n_folds": 5,
+  "features": [
+    "fixed acidity",
+    "volatile acidity",
+    "citric acid",
+    "residual sugar",
+    "chlorides",
+    "free sulfur dioxide",
+    "total sulfur dioxide",
+    "density",
+    "pH",
+    "sulphates",
+    "alcohol"
+  ],
+  "dataset": "data/train.csv",
+  "git_commit": "c472865360baa78123918b2e5eddf45a884599ec",
+  "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
+  "run_id": "step2_hgb_nmthr",
+  "model_family": "gbm",
+  "params": {
+    "loss": "squared_error",
+    "max_iter": 100,
+    "learning_rate": 0.1,
+    "random_state": 42,
+    "threshold_optimizer": "Nelder-Mead on OOF"
+  },
+  "oof_qwk": 0.4107178006014748,
+  "fold_qwk": [
+    0.4067685287367787,
+    0.41193946339730825,
+    0.4225711335762943,
+    0.41618850458984225,
+    0.3961484898151918
+  ],
+  "fold_n": [
+    3000,
+    3000,
+    3000,
+    3000,
+    3000
+  ],
+  "runtime_seconds": 0.535,
+  "notes": "Same step2_hgb out-of-fold predictions re-thresholded at Nelder-Mead cutoffs fit ON the OOF predictions (optimistically biased; the test set was not used by the optimizer). status=0 nit=62 nfev=148. Fixed-cutoff OOF QWK was 0.331319.",
+  "timestamp_utc": "2026-12-19T19:35:26+00:00",
+  "fold_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ]
+}

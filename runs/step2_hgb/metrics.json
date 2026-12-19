@@ -1,0 +1,74 @@
+{
+  "seed": 42,
+  "labels": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "cutoffs": [
+    3.5,
+    4.5,
+    5.5,
+    6.5,
+    7.5
+  ],
+  "n_train": 15000,
+  "n_val": 15000,
+  "n_folds": 5,
+  "features": [
+    "fixed acidity",
+    "volatile acidity",
+    "citric acid",
+    "residual sugar",
+    "chlorides",
+    "free sulfur dioxide",
+    "total sulfur dioxide",
+    "density",
+    "pH",
+    "sulphates",
+    "alcohol"
+  ],
+  "dataset": "data/train.csv",
+  "git_commit": "c472865360baa78123918b2e5eddf45a884599ec",
+  "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
+  "run_id": "step2_hgb",
+  "model_family": "gbm",
+  "params": {
+    "loss": "squared_error",
+    "max_iter": 100,
+    "learning_rate": 0.1,
+    "random_state": 42
+  },
+  "oof_qwk": 0.3313186204642734,
+  "fold_qwk": [
+    0.32908297007270115,
+    0.3374623167462889,
+    0.32431731497394445,
+    0.34882595013313966,
+    0.31679951120615435
+  ],
+  "fold_n": [
+    3000,
+    3000,
+    3000,
+    3000,
+    3000
+  ],
+  "runtime_seconds": 0.771,
+  "notes": "step2_hgb: pure-sklearn baseline, frozen folds + frozen metric; cutoffs are fractional midpoint thresholds by design (task mandate): a prediction >= cutoff maps to the upper class, predictions clipped to [3, 8]. bootstrap_ci95 = 95% CI of QWK(HGB) - QWK(dummy-median), paired fold-block bootstrap (2000 resamples, seed 42).",
+  "bootstrap_ci95": [
+    0.3171994307337946,
+    0.34435993952765115
+  ],
+  "timestamp_utc": "2026-12-19T19:35:25+00:00",
+  "fold_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ]
+}

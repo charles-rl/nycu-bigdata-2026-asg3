@@ -1,0 +1,49 @@
+{
+  "run_id": "step2_eda",
+  "model_family": "constant-median EDA sanity",
+  "seed": 42,
+  "oof_qwk": 0.0,
+  "fold_qwk": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "fold_n": [
+    3000,
+    3000,
+    3000,
+    3000,
+    3000
+  ],
+  "n_folds": 5,
+  "labels": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "cutoffs": [
+    3.5,
+    4.5,
+    5.5,
+    6.5,
+    7.5
+  ],
+  "n_train": 15000,
+  "dataset": "data/train.csv",
+  "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
+  "git_commit": "c472865360baa78123918b2e5eddf45a884599ec",
+  "notes": "EDA sanity floor, not a model: constant train-median prediction scored by src/metrics_qwk.py on the frozen stratified folds. Cutoffs listed because run_schema requires them; this record predicts one constant label, so the fractional-cutoff and identical-fold (QWK 0.0) warnings are expected by construction under --strict.",
+  "timestamp_utc": "2026-12-19T19:35:11+00:00",
+  "fold_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ]
+}
