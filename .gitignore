@@ -5,3 +5,8 @@ docs/temp/
 .venv/
 __pycache__/
 .pytest_cache/
+# Experiment artifacts stay out of git, but runs/<run_id>/metrics.json is the
+# provenance record every report number must come from (AGENTS.md) — keep it trackable.
+runs/**
+!runs/**/
+!runs/**/metrics.json
