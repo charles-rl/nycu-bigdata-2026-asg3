@@ -32,7 +32,7 @@
     "alcohol"
   ],
   "dataset": "data/train.csv",
-  "git_commit": "4c557b52f01e8ca973c2ed5477d788fdc381bb2c",
+  "git_commit": "690b076f99226474927959b2d8938f4d5f4900be",
   "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
   "run_id": "step2_hgb",
   "model_family": "gbm",
@@ -57,13 +57,13 @@
     3000,
     3000
   ],
-  "runtime_seconds": 0.772,
+  "runtime_seconds": 0.69,
   "notes": "step2_hgb: pure-sklearn baseline, frozen folds + frozen metric; cutoffs are fractional midpoint thresholds by design (task mandate): a prediction >= cutoff maps to the upper class, predictions clipped to [3, 8]; the submission helper instead rounds with np.rint, which agrees with the cutoff mapping at 3.5/5.5/7.5 but maps an exact 4.5 to 4 and an exact 6.5 to 6, one class below the scored mapping. bootstrap_ci95 = 95% CI of the PAIRED DIFFERENCE QWK(HGB) - QWK(dummy-median), not a per-run CI: row-level paired bootstrap (2000 resamples, seed 42; frozen src/metrics_qwk resamples rows with replacement, fold_ids only feed per-fold diagnostics). The dummy side is a constant label, so this CI numerically equals the HGB-only QWK CI around the difference point estimate.",
   "bootstrap_ci95": [
     0.3171994307337946,
     0.34435993952765115
   ],
-  "timestamp_utc": "2026-12-19T19:56:41+00:00",
+  "timestamp_utc": "2026-12-19T19:59:50+00:00",
   "fold_ids": [
     0,
     1,

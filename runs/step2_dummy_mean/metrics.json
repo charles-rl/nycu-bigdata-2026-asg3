@@ -32,7 +32,7 @@
     "alcohol"
   ],
   "dataset": "data/train.csv",
-  "git_commit": "4c557b52f01e8ca973c2ed5477d788fdc381bb2c",
+  "git_commit": "690b076f99226474927959b2d8938f4d5f4900be",
   "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
   "run_id": "step2_dummy_mean",
   "model_family": "dummy",
@@ -54,9 +54,9 @@
     3000,
     3000
   ],
-  "runtime_seconds": 0.015,
+  "runtime_seconds": 0.016,
   "notes": "step2_dummy_mean: pure-sklearn baseline, frozen folds + frozen metric; cutoffs are fractional midpoint thresholds by design (task mandate): a prediction >= cutoff maps to the upper class, predictions clipped to [3, 8]; the submission helper instead rounds with np.rint, which agrees with the cutoff mapping at 3.5/5.5/7.5 but maps an exact 4.5 to 4 and an exact 6.5 to 6, one class below the scored mapping. Constant predictor: identical fold_qwk of 0.0 across folds is expected by construction, not a validation bug.",
-  "timestamp_utc": "2026-12-19T19:56:41+00:00",
+  "timestamp_utc": "2026-12-19T19:59:50+00:00",
   "fold_ids": [
     0,
     1,

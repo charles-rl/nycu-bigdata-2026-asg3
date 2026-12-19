@@ -36,9 +36,9 @@
   "n_train": 15000,
   "dataset": "data/train.csv",
   "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
-  "git_commit": "4c557b52f01e8ca973c2ed5477d788fdc381bb2c",
-  "notes": "EDA sanity floor, not a model: constant train-median prediction scored by src/metrics_qwk.py on the frozen stratified folds. Cutoffs listed because run_schema requires them; this record predicts one constant label, so the fractional-cutoff and identical-fold (QWK 0.0) warnings are expected by construction under --strict.",
-  "timestamp_utc": "2026-12-19T19:56:53+00:00",
+  "git_commit": "690b076f99226474927959b2d8938f4d5f4900be",
+  "notes": "EDA sanity floor, not a model: constant train-median prediction scored by src/metrics_qwk.py on the frozen stratified folds. Cutoffs listed because run_schema requires them; this record predicts one constant label, so the fractional-cutoff and identical-fold (QWK 0.0) warnings are expected by construction under --strict. Scored mapping is pred >= cutoff -> upper class; the step-2 submission helper instead rounds with np.rint, so the two mappings can diverge at exact half values (4.5, 6.5) - moot for this constant record.",
+  "timestamp_utc": "2026-12-19T19:59:35+00:00",
   "fold_ids": [
     0,
     1,
