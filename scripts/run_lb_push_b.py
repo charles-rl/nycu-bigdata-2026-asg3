@@ -239,8 +239,11 @@ def plot_leaderboard_forest(out_dir: Path) -> Path:
     ax.grid(axis="x", alpha=0.3)
     ax.margins(y=0.14)
     source_footer(fig, "sources: runs/lb_push_*/metrics.json (nested_oof_qwk, "
-                  "bootstrap_ci95); selection optimism (HPO/family/cutoff/blend "
-                  "all read these frozen folds) is not covered by the CI.")
+                  "bootstrap_ci95); rows without bootstrap_ci95 (lb_push_diag "
+                  "internal-split, lb_push_hpo selection summary) excluded; "
+                  "lb_push_cutoffs duplicates lb_push_best (selection wrapper) "
+                  "→ one row; selection optimism (HPO/family/cutoff/blend all "
+                  "read these frozen folds) is not covered by the CI.")
     return save_plot(fig, out_dir / "leaderboard_delta_forest.png")
 
 

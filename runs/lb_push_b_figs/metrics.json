@@ -56,8 +56,8 @@
     "alcohol"
   ],
   "dataset": "data/train.csv",
-  "git_commit": "6a860c1eafbc750a56c4dac6df39fdde9a568f3e",
-  "runtime_seconds": 10.154,
+  "git_commit": "ca17ebd5c1c34f996e2de265567cab4d948e9d8c",
+  "runtime_seconds": 10.086,
   "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
   "validation_passed": true,
   "bootstrap_ci95": [
@@ -107,5 +107,5 @@
     }
   },
   "notes": "LB-Push Part B visual-diagnostics run: scripts/run_lb_push_b.py renders four PNGs into this directory comparing lb_push_best (lgbm_coral expected-grade OOF scores + quantile-init Nelder-Mead cutoffs) against the locked step5_final_lgbm_nm. No model training or search is re-run; the only compute is the deterministic locked-OOF reproduction Part A performs. Reproduction checks at write time vs the frozen records: locked nested QWK 0.396371119843 (|d|=0.0e+00 < 1e-9), coral nested QWK 0.418132680186 (|d|=0.0e+00), recomputed per-fold nested cutoffs max |d| = 0.0e+00 (locked) / 0.0e+00 (coral). Field semantics here: 'oof_qwk' is the locked reference bar quoted verbatim from runs/step5_final_lgbm_nm/metrics.json; 'cutoffs' are the lb_push_best full-OOF quantile-NM cutoffs from runs/lb_push_best/metrics.json; 'fold_qwk'/'fold_n'/'fold_ids' are that locked record's per-fold values; 'bootstrap_ci95' is the paired-bootstrap delta CI (lb_push_best minus locked) quoted from runs/lb_push_best/metrics.json. Every other number in the figures (nested QWKs, CIs, cutoffs, train census {3:87, 4:459, 5:6307, 6:6059, 7:1884, 8:204}) is read directly from runs/*/metrics.json or the cited artifacts, never typed from memory. Fractional midpoint-threshold/NM cutoffs (np.digitize, pred >= cutoff -> upper class) are the chosen mapping, so the run_schema fractional-cutoff warning is expected and disclosed; validate_submission.py passed for runs/lb_push_best/submission.csv at record time; the operator gate 'src/run_schema.py --strict' fails repo-wide only on the disclosed fractional-cutoff warning class (zero schema errors).",
-  "timestamp_utc": "2026-12-20T12:39:44+00:00"
+  "timestamp_utc": "2026-12-20T12:41:27+00:00"
 }
