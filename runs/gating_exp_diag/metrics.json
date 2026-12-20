@@ -1,0 +1,175 @@
+{
+  "run_id": "gating_exp_diag",
+  "model_family": "gating-tail-recall-diagnostic",
+  "seed": 42,
+  "labels": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "params": {
+    "tail_diagnostic": {
+      "lb_push_best_incumbent": {
+        "3": {
+          "true_count": 87,
+          "pred_count": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 87,
+          "precision": null,
+          "recall": 0.0
+        },
+        "4": {
+          "true_count": 459,
+          "pred_count": 2,
+          "tp": 0,
+          "fp": 2,
+          "fn": 459,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "8": {
+          "true_count": 204,
+          "pred_count": 419,
+          "tp": 11,
+          "fp": 408,
+          "fn": 193,
+          "precision": 0.026252983293556086,
+          "recall": 0.05392156862745098
+        }
+      },
+      "hard_or_soft_gate_nm": {
+        "3": {
+          "true_count": 87,
+          "pred_count": 108,
+          "tp": 0,
+          "fp": 108,
+          "fn": 87,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        "4": {
+          "true_count": 459,
+          "pred_count": 482,
+          "tp": 14,
+          "fp": 468,
+          "fn": 445,
+          "precision": 0.029045643153526972,
+          "recall": 0.030501089324618737
+        },
+        "8": {
+          "true_count": 204,
+          "pred_count": 206,
+          "tp": 5,
+          "fp": 201,
+          "fn": 199,
+          "precision": 0.024271844660194174,
+          "recall": 0.024509803921568627
+        }
+      },
+      "bayes_qwk_gate": {
+        "3": {
+          "true_count": 87,
+          "pred_count": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 87,
+          "precision": null,
+          "recall": 0.0
+        },
+        "4": {
+          "true_count": 459,
+          "pred_count": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 459,
+          "precision": null,
+          "recall": 0.0
+        },
+        "8": {
+          "true_count": 204,
+          "pred_count": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 204,
+          "precision": null,
+          "recall": 0.0
+        }
+      }
+    },
+    "label_census_train": {
+      "3": 87,
+      "4": 459,
+      "5": 6307,
+      "6": 6059,
+      "7": 1884,
+      "8": 204
+    },
+    "gate_diagnostics": {
+      "lgbm_isotonic": {
+        "auc": 0.543266474773324,
+        "logloss": 0.15798559062319006
+      },
+      "hgbc_balanced_comparator": {
+        "auc": 0.5272563560234793,
+        "logloss": 0.522307802836288
+      },
+      "selection": "a priori: LGBM(is_unbalance)+isotonic is the gate; HGBC logged only"
+    },
+    "policy": "diagnostics only — recall on 3/4/8 is never chased at the expense of nested QWK (acceptance gate is QWK + CI on variants A/B)"
+  },
+  "n_folds": 5,
+  "n_train": 15000,
+  "n_val": 15000,
+  "features": [
+    "fixed acidity",
+    "volatile acidity",
+    "citric acid",
+    "residual sugar",
+    "chlorides",
+    "free sulfur dioxide",
+    "total sulfur dioxide",
+    "density",
+    "pH",
+    "sulphates",
+    "alcohol"
+  ],
+  "dataset": "data/train.csv",
+  "git_commit": "0f4dd34f34424f47d72f9f794cffb3dd7bd23167",
+  "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
+  "runtime_seconds": 0.001,
+  "notes": "tail diagnostics record. oof_qwk/fold_qwk/cutoffs keys carry the s_main midpoint-regime values solely to satisfy the schema metric keys; they are NOT a model score for this record.",
+  "fold_qwk": [
+    0.3089141818072072,
+    0.3239953498543091,
+    0.2993836290856188,
+    0.32292008176274556,
+    0.3074996834686211
+  ],
+  "fold_n": [
+    3000,
+    3000,
+    3000,
+    3000,
+    3000
+  ],
+  "oof_qwk": 0.3125728039637026,
+  "cutoffs": [
+    3.5,
+    4.5,
+    5.5,
+    6.5,
+    7.5
+  ],
+  "timestamp_utc": "2026-12-20T13:15:11+00:00",
+  "fold_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ]
+}

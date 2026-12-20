@@ -1,0 +1,152 @@
+{
+  "run_id": "gating_exp_nm",
+  "model_family": "gated-score-nm-nested",
+  "seed": 42,
+  "labels": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "params": {
+    "full_oof_gate_fit": {
+      "alpha": 0.148125,
+      "beta": 0.515625,
+      "cuts_raw": [
+        5.2388978490046085,
+        5.269230179081161,
+        5.378093223309524,
+        5.953193229238045,
+        6.207572563470877
+      ],
+      "cuts_sanitized": [
+        5.2388978490046085,
+        5.269230179081161,
+        5.378093223309524,
+        5.953193229238045,
+        6.207572563470877
+      ],
+      "cuts_clean": true,
+      "cuts_why": "cutoffs sorted, strictly increasing, inside span"
+    },
+    "nested_params_by_fold": {
+      "0": {
+        "alpha": 0.15328124999999998,
+        "beta": 0.5109374999999999,
+        "cuts": [
+          5.233440889337734,
+          5.264839701340628,
+          5.376722717761544,
+          5.950318966881304,
+          6.200204702910466
+        ]
+      },
+      "1": {
+        "alpha": 0.14926757812499997,
+        "beta": 0.49750976562500004,
+        "cuts": [
+          5.242638334593621,
+          5.273295637672038,
+          5.377713776429727,
+          5.945138745323677,
+          6.198545362747321
+        ]
+      },
+      "2": {
+        "alpha": 0.16347656250000003,
+        "beta": 0.5410156249999998,
+        "cuts": [
+          5.231906979160841,
+          5.262453030837836,
+          5.367987880405995,
+          5.938083771629249,
+          6.196186308057579
+        ]
+      },
+      "3": {
+        "alpha": 0.13124999999999995,
+        "beta": 0.5562499999999998,
+        "cuts": [
+          5.24292910476679,
+          5.273154696354717,
+          5.384717769430641,
+          5.971633071959462,
+          6.240848117307882
+        ]
+      },
+      "4": {
+        "alpha": 0.11718749999999992,
+        "beta": 0.5484374999999997,
+        "cuts": [
+          5.253300348461782,
+          5.284001055821146,
+          5.396130352818642,
+          5.989711619363286,
+          6.245914063938113
+        ]
+      }
+    },
+    "nm_powell_refinement_sensitivity": {
+      "nested_oof_qwk": 0.4158510925480956,
+      "note": "mandated (alpha,beta) + NM/Powell cutoff refit; diagnostic only"
+    }
+  },
+  "n_folds": 5,
+  "n_train": 15000,
+  "n_val": 15000,
+  "features": [
+    "fixed acidity",
+    "volatile acidity",
+    "citric acid",
+    "residual sugar",
+    "chlorides",
+    "free sulfur dioxide",
+    "total sulfur dioxide",
+    "density",
+    "pH",
+    "sulphates",
+    "alcohol"
+  ],
+  "dataset": "data/train.csv",
+  "git_commit": "0f4dd34f34424f47d72f9f794cffb3dd7bd23167",
+  "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
+  "runtime_seconds": 22.161,
+  "notes": "variant A hard_or_soft_gate_nm: mandated fit_gated_score_and_cutoffs per fold on other folds' OOF only (fold's own rows never fit alpha/beta/cuts); cutoffs key = full-OOF fit sanitized.",
+  "fold_qwk": [
+    0.3718104192481839,
+    0.37015116806944803,
+    0.3635203267135335,
+    0.3924548146917989,
+    0.36010345882505634
+  ],
+  "fold_n": [
+    3000,
+    3000,
+    3000,
+    3000,
+    3000
+  ],
+  "oof_qwk": 0.37110729043071045,
+  "nested_oof_qwk": 0.37110729043071045,
+  "cutoffs": [
+    5.2388978490046085,
+    5.269230179081161,
+    5.378093223309524,
+    5.953193229238045,
+    6.207572563470877
+  ],
+  "bootstrap_ci95": [
+    -0.05506099378209673,
+    -0.03857555277721305
+  ],
+  "timestamp_utc": "2026-12-20T13:14:57+00:00",
+  "fold_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ]
+}

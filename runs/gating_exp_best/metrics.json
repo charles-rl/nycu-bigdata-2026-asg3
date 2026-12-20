@@ -1,0 +1,111 @@
+{
+  "run_id": "gating_exp_best",
+  "model_family": "gating-winner-hard_or_soft_gate_nm",
+  "seed": 42,
+  "labels": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "params": {
+    "incumbent_bar": 0.418133,
+    "incumbent_exact_reproduced": 0.41813268018636984,
+    "winner": "hard_or_soft_gate_nm",
+    "winner_nested_oof_qwk": 0.37110729043071045,
+    "beats_bar": false,
+    "bootstrap_vs_incumbent": {
+      "point_estimate": -0.0470253897556594,
+      "ci_low": -0.05506099378209673,
+      "ci_high": -0.03857555277721305,
+      "n_resamples": 2000,
+      "seed": 42
+    },
+    "all_variants": [
+      {
+        "name": "hard_or_soft_gate_nm",
+        "nested_oof_qwk": 0.37110729043071045,
+        "delta_vs_incumbent": -0.0470253897556594,
+        "ci_low": -0.05506099378209673
+      },
+      {
+        "name": "bayes_qwk_gate",
+        "nested_oof_qwk": 0.31160859802350327,
+        "delta_vs_incumbent": -0.10652408216286657,
+        "ci_low": -0.11521412468677854
+      }
+    ],
+    "gate_fit_full_oof": {
+      "alpha": 0.148125,
+      "beta": 0.515625,
+      "gamma": 1.0,
+      "cuts": [
+        5.2388978490046085,
+        5.269230179081161,
+        5.378093223309524,
+        5.953193229238045,
+        6.207572563470877
+      ]
+    },
+    "decision": "REJECTED",
+    "rejection_reason": "no variant beat the incumbent nested OOF QWK 0.418133 with a 95% paired-bootstrap CI lower bound > 0; runs/lb_push_best/submission.csv stays the Kaggle candidate"
+  },
+  "n_folds": 5,
+  "n_train": 15000,
+  "n_val": 15000,
+  "features": [
+    "fixed acidity",
+    "volatile acidity",
+    "citric acid",
+    "residual sugar",
+    "chlorides",
+    "free sulfur dioxide",
+    "total sulfur dioxide",
+    "density",
+    "pH",
+    "sulphates",
+    "alcohol"
+  ],
+  "dataset": "data/train.csv",
+  "git_commit": "0f4dd34f34424f47d72f9f794cffb3dd7bd23167",
+  "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
+  "runtime_seconds": 120.612,
+  "notes": "acceptance gate: winner must beat the reproduced incumbent nested OOF QWK with bootstrap CI lower bound > 0. If REJECTED no submission.csv is written here and main's runs/lb_push_best/submission.csv remains the Kaggle candidate.",
+  "fold_qwk": [
+    0.3718104192481839,
+    0.37015116806944803,
+    0.3635203267135335,
+    0.3924548146917989,
+    0.36010345882505634
+  ],
+  "fold_n": [
+    3000,
+    3000,
+    3000,
+    3000,
+    3000
+  ],
+  "oof_qwk": 0.37110729043071045,
+  "nested_oof_qwk": 0.37110729043071045,
+  "cutoffs": [
+    5.2388978490046085,
+    5.269230179081161,
+    5.378093223309524,
+    5.953193229238045,
+    6.207572563470877
+  ],
+  "bootstrap_ci95": [
+    -0.05506099378209673,
+    -0.03857555277721305
+  ],
+  "timestamp_utc": "2026-12-20T13:15:11+00:00",
+  "fold_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ]
+}

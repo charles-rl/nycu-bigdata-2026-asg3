@@ -1,0 +1,118 @@
+{
+  "run_id": "gating_exp_oof",
+  "model_family": "gating-components",
+  "seed": 42,
+  "labels": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "params": {
+    "gate_params": {
+      "n_estimators": 1000,
+      "learning_rate": 0.05,
+      "num_leaves": 31,
+      "min_child_samples": 40,
+      "feature_fraction": 0.9,
+      "bagging_fraction": 0.85,
+      "bagging_freq": 1,
+      "lambda_l1": 1.0,
+      "lambda_l2": 5.0,
+      "is_unbalance": true
+    },
+    "specialist_params": {
+      "n_estimators": 600,
+      "learning_rate": 0.05,
+      "num_leaves": 31,
+      "min_child_samples": 30,
+      "feature_fraction": 0.9,
+      "bagging_fraction": 0.85,
+      "bagging_freq": 1,
+      "lambda_l1": 1.0,
+      "lambda_l2": 5.0
+    },
+    "specialist_class_weights": {
+      "0": 12.0,
+      "1": 5.611612609440478,
+      "2": 1.0
+    },
+    "coral_params_reused": {
+      "n_estimators": 2098,
+      "learning_rate": 0.06758040034726942,
+      "num_leaves": 28,
+      "min_child_samples": 46,
+      "feature_fraction": 0.868510575921919,
+      "bagging_fraction": 0.850987131941435,
+      "bagging_freq": 1,
+      "lambda_l1": 2.520247067199524,
+      "lambda_l2": 7.241634885127678
+    },
+    "gate_diagnostics": {
+      "lgbm_isotonic": {
+        "auc": 0.543266474773324,
+        "logloss": 0.15798559062319006
+      },
+      "hgbc_balanced_comparator": {
+        "auc": 0.5272563560234793,
+        "logloss": 0.522307802836288
+      },
+      "selection": "a priori: LGBM(is_unbalance)+isotonic is the gate; HGBC logged only"
+    },
+    "coral_oof_reproduction_maxabs_diff_vs_persisted": 1.7763568394002505e-15,
+    "s_main_midpoint_regime_oof_qwk": 0.3125728039637026
+  },
+  "n_folds": 5,
+  "n_train": 15000,
+  "n_val": 15000,
+  "features": [
+    "fixed acidity",
+    "volatile acidity",
+    "citric acid",
+    "residual sugar",
+    "chlorides",
+    "free sulfur dioxide",
+    "total sulfur dioxide",
+    "density",
+    "pH",
+    "sulphates",
+    "alcohol"
+  ],
+  "dataset": "data/train.csv",
+  "git_commit": "0f4dd34f34424f47d72f9f794cffb3dd7bd23167",
+  "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
+  "runtime_seconds": 78.777,
+  "notes": "component OOF diagnostics on the frozen split; gate = LGBM(is_unbalance) + CalibratedClassifierCV(isotonic, cv=3) fit per outer train fold only; specialist = 3-class {3,4,>=5} LGBM with sqrt-inverse-frequency class weights; main_probs from recomputed CORAL cum-probs (EV vs persisted s_main maxabs diff 1.776e-15). oof_qwk/fold_qwk of this record are the midpoint-decoded gated score (schema metric keys), NOT the acceptance metric.",
+  "fold_qwk": [
+    0.3089141818072072,
+    0.3239953498543091,
+    0.2993836290856188,
+    0.32292008176274556,
+    0.3074996834686211
+  ],
+  "fold_n": [
+    3000,
+    3000,
+    3000,
+    3000,
+    3000
+  ],
+  "oof_qwk": 0.3125728039637026,
+  "cutoffs": [
+    3.5,
+    4.5,
+    5.5,
+    6.5,
+    7.5
+  ],
+  "timestamp_utc": "2026-12-20T13:14:35+00:00",
+  "fold_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ]
+}

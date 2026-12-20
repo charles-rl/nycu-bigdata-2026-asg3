@@ -1,0 +1,81 @@
+{
+  "run_id": "gating_exp_bayes",
+  "model_family": "gated-probs-bayes-decode",
+  "seed": 42,
+  "labels": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "params": {
+    "gamma": 1.0,
+    "gamma_sensitivity_nested_qwk": {
+      "0.5": 0.31135434500796255,
+      "1.0": 0.31160859802350327,
+      "2.0": 0.3127993513414825
+    },
+    "gate_w": "w = p_low^gamma applied to the class-probability mixture",
+    "cutoffs_note": "quantile-init cutoffs on the mixture EV; the accepted decode is bayes_qwk_decode, cutoffs recorded for schema comparability",
+    "cuts_clean": true,
+    "cuts_why": "cutoffs sorted, strictly increasing, inside span"
+  },
+  "n_folds": 5,
+  "n_train": 15000,
+  "n_val": 15000,
+  "features": [
+    "fixed acidity",
+    "volatile acidity",
+    "citric acid",
+    "residual sugar",
+    "chlorides",
+    "free sulfur dioxide",
+    "total sulfur dioxide",
+    "density",
+    "pH",
+    "sulphates",
+    "alcohol"
+  ],
+  "dataset": "data/train.csv",
+  "git_commit": "0f4dd34f34424f47d72f9f794cffb3dd7bd23167",
+  "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
+  "runtime_seconds": 13.376,
+  "notes": "variant B bayes_qwk_gate: gate_class_probs mixture of OOF CORAL probs and OOF low-specialist probs, decoded by bayes_qwk_decode (expected squared error under QWK loss). No fold-wise refit: every probability is already out-of-fold, so the nested property holds by construction.",
+  "fold_qwk": [
+    0.31179394037584507,
+    0.31853023688279525,
+    0.3026137226842224,
+    0.3243156694718775,
+    0.3007956585028052
+  ],
+  "fold_n": [
+    3000,
+    3000,
+    3000,
+    3000,
+    3000
+  ],
+  "oof_qwk": 0.31160859802350327,
+  "nested_oof_qwk": 0.31160859802350327,
+  "cutoffs": [
+    5.278244343094648,
+    5.313096381892367,
+    5.434665274826993,
+    6.08388353198492,
+    6.38191420738086
+  ],
+  "bootstrap_ci95": [
+    -0.11521412468677854,
+    -0.09809584612738106
+  ],
+  "timestamp_utc": "2026-12-20T13:15:11+00:00",
+  "fold_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ]
+}
