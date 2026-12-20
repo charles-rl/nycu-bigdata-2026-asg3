@@ -1,0 +1,160 @@
+{
+  "run_id": "step6_explainability",
+  "model_family": "gbm-diagnostics",
+  "params": {
+    "model": "LGBMRegressor",
+    "random_state": 42,
+    "n_jobs": 1,
+    "deterministic": true,
+    "force_row_wise": true,
+    "diagnostics_of": "step5_final_lgbm_nm",
+    "oof_regime": "nested-OOF (locked headline evaluation)",
+    "reproduction_checks": {
+      "nested_oof_qwk": true,
+      "fold_qwk": true,
+      "nested_cutoffs_by_fit_fold": true,
+      "full_oof_nm_cutoffs": true,
+      "seed": true,
+      "split_sha256": true
+    },
+    "permutation_importance": {
+      "n_repeats": 5,
+      "folds": 5,
+      "scoring": "delta QWK on held-out rows with the fold's own nested cutoffs and the fold's own OOF model"
+    },
+    "pdp": {
+      "estimator": "full-train refit (same as submission refit)",
+      "subsample": 300,
+      "grid_resolution": 40,
+      "features": [
+        "alcohol",
+        "total sulfur dioxide",
+        "sulphates",
+        "free sulfur dioxide"
+      ]
+    },
+    "calibration": {
+      "bins": 10,
+      "kind": "quantile bins over the continuous OOF score (regressor calibration)"
+    },
+    "generating_code_sha256": {
+      "scripts/run_step6_explainability.py": "b98546edeedddbd3fd8cf861920fb4249a89bc5d617ac1ecb8a05534749364f4",
+      "scripts/run_step4_ablations.py": "3bb0a2cc3bd6ea33cd901ffc015779ab402d50c5a0368aa54ef7b4d5dce4b0d9",
+      "scripts/run_step3_winner_baseline.py": "2b603e25aa6b7ae42712c5a8254201fd8ab9406e3cc52f675d1a43d655f687e8",
+      "scripts/freeze_folds.py": "e0eba546c3e67c04c4b0a205de937633abf91d6fb9796513156805e72f8fa92d",
+      "scripts/verify_data.py": "6e9d6495690022fffa6d9d59ed663b5494f04ffc12b15046bedf67e9f0642e77",
+      "src/metrics_qwk.py": "3875ed0e5127213e2e74f9c521f408216f9cd7939edf7102b98ae18554da68aa",
+      "src/run_schema.py": "bf5dc9225d7caa460de683769cf97a0420e06491e28482e93965fd0e01e90ba8"
+    },
+    "git_worktree_dirty_scripts_src": false
+  },
+  "seed": 42,
+  "labels": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "cutoffs": [
+    3.6116153393169967,
+    4.696469540297875,
+    5.5986967482200996,
+    5.977896446041374,
+    7.481839838480351
+  ],
+  "oof_qwk": 0.39637111984318707,
+  "fold_qwk": [
+    0.3942288445398071,
+    0.3943559234132623,
+    0.4049612336684323,
+    0.40876104382393086,
+    0.3797914303436979
+  ],
+  "fold_n": [
+    3000,
+    3000,
+    3000,
+    3000,
+    3000
+  ],
+  "n_folds": 5,
+  "n_train": 15000,
+  "n_val": 15000,
+  "features": [
+    "fixed acidity",
+    "volatile acidity",
+    "citric acid",
+    "residual sugar",
+    "chlorides",
+    "free sulfur dioxide",
+    "total sulfur dioxide",
+    "density",
+    "pH",
+    "sulphates",
+    "alcohol"
+  ],
+  "dataset": "data/train.csv",
+  "git_commit": "1250e16e85174386ce7ab8994621d7b47526a758",
+  "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
+  "runtime_seconds": 12.503,
+  "midpoint_oof_qwk": 0.3222859610354213,
+  "nested_oof_qwk": 0.39637111984318707,
+  "full_oof_nm_oof_qwk": 0.3993945665352673,
+  "full_oof_nm_cutoffs": [
+    3.6116153393169967,
+    4.696469540297875,
+    5.5986967482200996,
+    5.977896446041374,
+    7.481839838480351
+  ],
+  "full_oof_nm_clean": true,
+  "nested_cutoffs_by_fit_fold": {
+    "0": [
+      3.5480364398885613,
+      4.699500028135043,
+      5.598522868007024,
+      5.986280891364819,
+      7.453424250240821
+    ],
+    "1": [
+      3.6276520731146142,
+      4.712679214092692,
+      5.6154248813418555,
+      5.966117006678964,
+      7.500016943132744
+    ],
+    "2": [
+      3.6031842246463226,
+      4.63473213781279,
+      5.578969533827705,
+      5.977736599021933,
+      7.576557563054017
+    ],
+    "3": [
+      3.5860413783498966,
+      4.659511910135166,
+      5.5988733245801665,
+      5.986181287236734,
+      7.52604572803795
+    ],
+    "4": [
+      3.6000633930950254,
+      4.69030531028841,
+      5.599475263275554,
+      5.974486685175158,
+      7.502448403363745
+    ]
+  },
+  "nested_cutoff_problems": [],
+  "notes": "Step-6 explainability/error-diagnostics run over the locked step5_final_lgbm_nm model. No new model was scored and no test row was touched: the OOF score table, per-fold models, and the full-train refit were recomputed deterministically through the locked code path (factories/cutoff fitters imported verbatim, seed 42, frozen folds) and reproduce runs/step5_final_lgbm_nm/metrics.json within 1e-9 (nested OOF QWK, per-fold QWK, per-fold nested cutoffs, full-OOF NM cutoffs), so the QWK/cutoff keys in this record mirror the locked model's own OOF evaluation. Diagnostics: confusion matrix over labels [3,4,5,6,7,8]; ordinal error breakdown (exact 0.5096; of 7356 wrong rows, off-by-1 0.8507, off-by-2+ 0.1493); binned predicted-vs-observed calibration (regressor calibration — the model emits continuous scores, so a probability-ECE is not defined here; the task's 'binned mean predicted vs. observed quality' option is used); nested-threshold stability across the 5 folds; OOF permutation ΔQWK + gain importance + PDP. Artifacts: diagnostics.json, summary.md, oof_confusion_matrix.png, feature_importance_and_pdp.png, case_studies.md. Fractional midpoint-threshold cutoffs (np.digitize) are the locked mapping, so the run_schema fractional-cutoff warning is expected and disclosed; same nested-regime caveat as step-3/4/5 (fold f's cutoffs fit on other folds' OOF predictions).",
+  "timestamp_utc": "2026-12-20T07:59:11+00:00",
+  "fold_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ]
+}
