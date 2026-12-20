@@ -65,10 +65,10 @@
     "alcohol"
   ],
   "dataset": "data/train.csv",
-  "git_commit": "f8297cd1cd78567864dc8b88c4a7af3ba690f09f",
-  "runtime_seconds": 9.014,
+  "git_commit": "9d606a57ecb091c1339b2cc97f66f9137319b8a0",
+  "runtime_seconds": 10.971,
   "notes": "LB-Push Part A pre-HPO diagnostics record for runs/lb_push_diag/diagnostics.json (Spearman + 5-quantile-bin mean quality for the 11 features, alcohol/density value census, grouped free+total SO2 permutation check with 5 repeats). All diagnostics use data/train.csv only. The QWK fields here are a diagnostic reference baseline: a shallow fixed LGBMRegressor (160 trees, lr 0.08, num_leaves 31, seed 42, deterministic, 8 threads) evaluated on a seed-42 shuffled internal 5-fold split of train (np.arange(n)%5; NOT the frozen split) and decoded with fixed midpoint cutoffs [np.float64(3.5), np.float64(4.5), np.float64(5.5), np.float64(6.5), np.float64(7.5)] (pooled OOF QWK 0.315296). Fractional midpoint-threshold cutoffs (np.digitize, pred >= cutoff -> upper class) are the chosen mapping for this baseline, so the run_schema fractional-cutoff warning is expected and disclosed. Grouped-permutation RMSE delta +0.00136.",
-  "timestamp_utc": "2026-12-20T11:33:18+00:00",
+  "timestamp_utc": "2026-12-20T11:40:18+00:00",
   "fold_ids": [
     0,
     1,
