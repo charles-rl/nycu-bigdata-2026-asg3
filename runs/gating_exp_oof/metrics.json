@@ -62,7 +62,12 @@
       "selection": "a priori: LGBM(is_unbalance)+isotonic is the gate; HGBC logged only"
     },
     "coral_oof_reproduction_maxabs_diff_vs_persisted": 1.7763568394002505e-15,
-    "s_main_midpoint_regime_oof_qwk": 0.3125728039637026
+    "s_main_midpoint_regime_oof_qwk": 0.3125728039637026,
+    "schema_fill": {
+      "metric_keys_carry": "s_main midpoint-regime QWK + MID_CUTOFFS",
+      "reason": "run_schema requires oof_qwk/fold_qwk/cutoffs; this record is a diagnostic"
+    },
+    "specialist_class_weights_note": "fit weights are per-fold (train-part only); logged values are the full-train reference"
   },
   "n_folds": 5,
   "n_train": 15000,
@@ -81,10 +86,10 @@
     "alcohol"
   ],
   "dataset": "data/train.csv",
-  "git_commit": "0f4dd34f34424f47d72f9f794cffb3dd7bd23167",
+  "git_commit": "0d5b43728e1630790d964f5007106adbf5e27e0c",
   "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
-  "runtime_seconds": 78.777,
-  "notes": "component OOF diagnostics on the frozen split; gate = LGBM(is_unbalance) + CalibratedClassifierCV(isotonic, cv=3) fit per outer train fold only; specialist = 3-class {3,4,>=5} LGBM with sqrt-inverse-frequency class weights; main_probs from recomputed CORAL cum-probs (EV vs persisted s_main maxabs diff 1.776e-15). oof_qwk/fold_qwk of this record are the midpoint-decoded gated score (schema metric keys), NOT the acceptance metric.",
+  "runtime_seconds": 67.445,
+  "notes": "component OOF diagnostics on the frozen split; gate = LGBM(is_unbalance) + CalibratedClassifierCV(isotonic, cv=3) fit per outer train fold only; specialist = 3-class {3,4,>=5} LGBM with sqrt-inverse-frequency class weights; main_probs from recomputed CORAL cum-probs (EV vs persisted s_main maxabs diff 1.776e-15). oof_qwk/fold_qwk of this record are the s_main midpoint-regime QWK (incumbent score decoded at fixed midpoints; schema metric keys), NOT the acceptance metric. Cutoffs are the fixed half-integer midpoints (threshold-style mapping).",
   "fold_qwk": [
     0.3089141818072072,
     0.3239953498543091,
@@ -107,7 +112,7 @@
     6.5,
     7.5
   ],
-  "timestamp_utc": "2026-12-20T13:14:35+00:00",
+  "timestamp_utc": "2026-12-20T13:28:25+00:00",
   "fold_ids": [
     0,
     1,

@@ -14,21 +14,21 @@
     "incumbent_bar": 0.418133,
     "incumbent_exact_reproduced": 0.41813268018636984,
     "winner": "hard_or_soft_gate_nm",
-    "winner_nested_oof_qwk": 0.37110729043071045,
+    "winner_nested_oof_qwk": 0.3712330716414918,
     "beats_bar": false,
     "bootstrap_vs_incumbent": {
-      "point_estimate": -0.0470253897556594,
-      "ci_low": -0.05506099378209673,
-      "ci_high": -0.03857555277721305,
+      "point_estimate": -0.04689960854487807,
+      "ci_low": -0.05509313175650773,
+      "ci_high": -0.03844616466931315,
       "n_resamples": 2000,
       "seed": 42
     },
     "all_variants": [
       {
         "name": "hard_or_soft_gate_nm",
-        "nested_oof_qwk": 0.37110729043071045,
-        "delta_vs_incumbent": -0.0470253897556594,
-        "ci_low": -0.05506099378209673
+        "nested_oof_qwk": 0.3712330716414918,
+        "delta_vs_incumbent": -0.04689960854487807,
+        "ci_low": -0.05509313175650773
       },
       {
         "name": "bayes_qwk_gate",
@@ -38,15 +38,15 @@
       }
     ],
     "gate_fit_full_oof": {
-      "alpha": 0.148125,
-      "beta": 0.515625,
+      "alpha": 0.15023437500000003,
+      "beta": 0.5539062499999998,
       "gamma": 1.0,
       "cuts": [
-        5.2388978490046085,
-        5.269230179081161,
-        5.378093223309524,
-        5.953193229238045,
-        6.207572563470877
+        5.237994106877407,
+        5.26819435488499,
+        5.376782602766224,
+        5.950296825134418,
+        6.204318640919454
       ]
     },
     "decision": "REJECTED",
@@ -69,16 +69,16 @@
     "alcohol"
   ],
   "dataset": "data/train.csv",
-  "git_commit": "0f4dd34f34424f47d72f9f794cffb3dd7bd23167",
+  "git_commit": "0d5b43728e1630790d964f5007106adbf5e27e0c",
   "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
-  "runtime_seconds": 120.612,
-  "notes": "acceptance gate: winner must beat the reproduced incumbent nested OOF QWK with bootstrap CI lower bound > 0. If REJECTED no submission.csv is written here and main's runs/lb_push_best/submission.csv remains the Kaggle candidate.",
+  "runtime_seconds": 107.394,
+  "notes": "acceptance gate: at least one variant must beat the reproduced incumbent nested OOF QWK with a paired-bootstrap CI lower bound > 0. If REJECTED no submission.csv is written here and main's runs/lb_push_best/submission.csv remains the Kaggle candidate (a validate-failed candidate is kept only as submission.csv.invalid). Cutoffs are fractional gated-score boundaries (threshold-style mapping).",
   "fold_qwk": [
-    0.3718104192481839,
-    0.37015116806944803,
-    0.3635203267135335,
-    0.3924548146917989,
-    0.36010345882505634
+    0.3722149530144845,
+    0.3692957244294095,
+    0.3651356436116193,
+    0.3896988224387766,
+    0.3620256718187065
   ],
   "fold_n": [
     3000,
@@ -87,20 +87,20 @@
     3000,
     3000
   ],
-  "oof_qwk": 0.37110729043071045,
-  "nested_oof_qwk": 0.37110729043071045,
+  "oof_qwk": 0.3712330716414918,
+  "nested_oof_qwk": 0.3712330716414918,
   "cutoffs": [
-    5.2388978490046085,
-    5.269230179081161,
-    5.378093223309524,
-    5.953193229238045,
-    6.207572563470877
+    5.237994106877407,
+    5.26819435488499,
+    5.376782602766224,
+    5.950296825134418,
+    6.204318640919454
   ],
   "bootstrap_ci95": [
-    -0.05506099378209673,
-    -0.03857555277721305
+    -0.05509313175650773,
+    -0.03844616466931315
   ],
-  "timestamp_utc": "2026-12-20T13:15:11+00:00",
+  "timestamp_utc": "2026-12-20T13:28:59+00:00",
   "fold_ids": [
     0,
     1,

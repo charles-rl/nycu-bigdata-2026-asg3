@@ -44,29 +44,29 @@
       "hard_or_soft_gate_nm": {
         "3": {
           "true_count": 87,
-          "pred_count": 108,
+          "pred_count": 106,
           "tp": 0,
-          "fp": 108,
+          "fp": 106,
           "fn": 87,
           "precision": 0.0,
           "recall": 0.0
         },
         "4": {
           "true_count": 459,
-          "pred_count": 482,
-          "tp": 14,
-          "fp": 468,
-          "fn": 445,
-          "precision": 0.029045643153526972,
-          "recall": 0.030501089324618737
+          "pred_count": 476,
+          "tp": 12,
+          "fp": 464,
+          "fn": 447,
+          "precision": 0.025210084033613446,
+          "recall": 0.026143790849673203
         },
         "8": {
           "true_count": 204,
-          "pred_count": 206,
+          "pred_count": 203,
           "tp": 5,
-          "fp": 201,
+          "fp": 198,
           "fn": 199,
-          "precision": 0.024271844660194174,
+          "precision": 0.024630541871921183,
           "recall": 0.024509803921568627
         }
       },
@@ -119,7 +119,11 @@
       },
       "selection": "a priori: LGBM(is_unbalance)+isotonic is the gate; HGBC logged only"
     },
-    "policy": "diagnostics only — recall on 3/4/8 is never chased at the expense of nested QWK (acceptance gate is QWK + CI on variants A/B)"
+    "policy": "diagnostics only — recall on 3/4/8 is never chased at the expense of nested QWK (acceptance gate is QWK + CI on variants A/B)",
+    "schema_fill": {
+      "metric_keys_carry": "s_main midpoint-regime QWK + MID_CUTOFFS",
+      "reason": "run_schema requires oof_qwk/fold_qwk/cutoffs; this record is a diagnostic"
+    }
   },
   "n_folds": 5,
   "n_train": 15000,
@@ -138,10 +142,10 @@
     "alcohol"
   ],
   "dataset": "data/train.csv",
-  "git_commit": "0f4dd34f34424f47d72f9f794cffb3dd7bd23167",
+  "git_commit": "0d5b43728e1630790d964f5007106adbf5e27e0c",
   "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
   "runtime_seconds": 0.001,
-  "notes": "tail diagnostics record. oof_qwk/fold_qwk/cutoffs keys carry the s_main midpoint-regime values solely to satisfy the schema metric keys; they are NOT a model score for this record.",
+  "notes": "tail diagnostics record. oof_qwk/fold_qwk/cutoffs keys carry the s_main midpoint-regime values solely to satisfy the schema metric keys; they are NOT a model score for this record. Cutoffs are the fixed half-integer midpoints (threshold-style mapping).",
   "fold_qwk": [
     0.3089141818072072,
     0.3239953498543091,
@@ -164,7 +168,7 @@
     6.5,
     7.5
   ],
-  "timestamp_utc": "2026-12-20T13:15:11+00:00",
+  "timestamp_utc": "2026-12-20T13:28:59+00:00",
   "fold_ids": [
     0,
     1,
