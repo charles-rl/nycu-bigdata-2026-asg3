@@ -10,8 +10,11 @@ writes runs/step2_eda/summary.json + runs/step2_eda/summary.md covering:
   * decimal-digit / rounding-pattern fingerprints per feature
   * quality class counts for labels 3..8
 
-matplotlib is not installed in .venv, so charts are emitted as dependency-free
-SVG files (class distribution, feature histogram grid, correlation heatmap).
+Charts: a dependency-free SVG trio (class distribution, feature histogram
+grid, correlation heatmap) plus matplotlib PNG report figures
+(quality_distribution, feature_correlations, oof_vs_thresholds) when
+matplotlib is available in .venv; figure failures are recorded in
+summary.json (figure_error) and never touch metrics.json.
 
 The run directory also gets a metrics.json written through src/run_schema.py
 (the strict gate errors on any runs/* directory without one). It records an
@@ -30,15 +33,21 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+import matplotlib  # installed in .venv; required for the PNG report figures
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.figure import Figure
 from scipy import stats
+
+matplotlib.use("Agg")  # headless backend; switchable after the pyplot import
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 RUN_DIR = BASE_DIR / "runs" / "step2_eda"
 TARGET = "quality"
 QUALITY_LABELS = [3, 4, 5, 6, 7, 8]
+MID_CUTOFFS = [3.5, 4.5, 5.5, 6.5, 7.5]
 
 # PSI interpretation bands used by the credit-scoring convention:
 # <0.1 stable, 0.1-0.25 noteworthy, >0.25 significant shift.
@@ -468,6 +477,115 @@ def write_correlation_svg(train: pd.DataFrame, path: Path) -> None:
 
 
 # ---------------------------------------------------------------------------
+# matplotlib PNG report figures (never touch metrics.json; failures surface in
+# summary.json as figure_error, they are never swallowed)
+# ---------------------------------------------------------------------------
+
+def save_fig(fig: Figure, out_base: Path) -> Path:
+    out_base.parent.mkdir(parents=True, exist_ok=True)
+    png_path = out_base.with_suffix(".png")
+    fig.savefig(png_path, dpi=180, bbox_inches="tight")
+    plt.close(fig)
+    return png_path
+
+
+def hgb_oof_predictions(train: pd.DataFrame) -> np.ndarray:
+    """Out-of-fold HGB predictions on the frozen folds — same model/seed as
+    scripts/run_step2_baselines.py step2_hgb; used for plotting only."""
+    from sklearn.ensemble import HistGradientBoostingRegressor
+
+    freeze = load_sibling_module("freeze_folds")
+    metrics_qwk = load_src_module("metrics_qwk")
+    folds = freeze.load_frozen_folds()
+    fold_ids = freeze.fold_column_aligned_to_train(folds, train).to_numpy()
+    features = feature_columns(train)
+    X = train[features].to_numpy(dtype=np.float64)
+    y = metrics_qwk.validate_integer_labels(train[TARGET].to_numpy(),
+                                            name=TARGET)
+    oof = np.full(len(y), np.nan)
+    for fold in sorted({int(f) for f in fold_ids}):
+        mask = fold_ids == fold
+        model = HistGradientBoostingRegressor(random_state=42)
+        model.fit(X[~mask], y[~mask])
+        oof[mask] = model.predict(X[mask])
+    if not bool(np.isfinite(oof).all()):
+        raise RuntimeError("non-finite HGB OOF predictions")
+    return oof
+
+
+def write_quality_distribution_png(classes: dict[str, Any],
+                                   out_base: Path) -> Path:
+    labels = [str(k) for k in QUALITY_LABELS]
+    counts = [int(classes["counts"][k]) for k in labels]
+    props = [float(classes["proportions"][k]) for k in labels]
+    fig, ax = plt.subplots(figsize=(7, 4.2))
+    bars = ax.bar(labels, counts, color="#4c72b0")
+    for bar, count, prop in zip(bars, counts, props, strict=True):
+        ax.annotate(f"{count}\n{prop * 100:.2f}%",
+                    (bar.get_x() + bar.get_width() / 2, bar.get_height()),
+                    ha="center", va="bottom", fontsize=9)
+    ax.set_xlabel("quality label")
+    ax.set_ylabel("train rows")
+    ax.set_ylim(0, max(counts) * 1.18)
+    ax.set_title(f"Train quality distribution (n={classes['n']})")
+    return save_fig(fig, out_base)
+
+
+def write_feature_correlations_png(train: pd.DataFrame, out_base: Path) -> Path:
+    features = feature_columns(train)
+    corr = as_frame(train, features).astype("float64").corr(method="pearson")
+    values = corr.to_numpy()
+    fig, ax = plt.subplots(figsize=(9.5, 8))
+    ax.imshow(values, cmap="coolwarm", vmin=-1.0, vmax=1.0)
+    ax.set_xticks(range(len(features)), features, rotation=45, ha="right",
+                  fontsize=9)
+    ax.set_yticks(range(len(features)), features, fontsize=9)
+    for i in range(len(features)):
+        for j in range(len(features)):
+            ax.text(j, i, f"{values[i, j]:.2f}", ha="center", va="center",
+                    fontsize=7,
+                    color="white" if abs(values[i, j]) > 0.55 else "black")
+    fig.colorbar(ax.images[0], fraction=0.046, pad=0.04)
+    ax.set_title(f"Pearson correlation, {len(features)} physicochemical features")
+    return save_fig(fig, out_base)
+
+
+def write_oof_vs_thresholds_png(train: pd.DataFrame, runs_dir: Path,
+                                out_base: Path) -> Path:
+    oof = hgb_oof_predictions(train)
+    fig, ax = plt.subplots(figsize=(8.5, 4.6))
+    ax.hist(oof, bins=60, color="#55a868", edgecolor="white", linewidth=0.4,
+            label="HGB out-of-fold prediction")
+    for i, cutoff in enumerate(MID_CUTOFFS):
+        ax.axvline(cutoff, color="#c44e52", linestyle="-", linewidth=1.4,
+                   label="midpoint cutoffs [3.5, 4.5, 5.5, 6.5, 7.5]" if i == 0
+                   else None)
+    nm_path = runs_dir / "step2_hgb_nmthr" / "metrics.json"
+    nm_cutoffs: list[float] | None = None
+    if nm_path.exists():
+        try:
+            raw = json.loads(nm_path.read_text(encoding="utf-8")).get("cutoffs")
+        except (OSError, ValueError) as exc:
+            print(f"warning: cannot read NM cutoffs for the plot: {exc}",
+                  file=sys.stderr)
+            raw = None
+        if (isinstance(raw, list) and len(raw) == 5
+                and all(isinstance(c, (int, float)) for c in raw)):
+            nm_cutoffs = [float(c) for c in raw]
+    if nm_cutoffs is not None:
+        for i, cutoff in enumerate(nm_cutoffs):
+            ax.axvline(float(cutoff), color="#8172b3", linestyle="--",
+                       linewidth=1.2,
+                       label="Nelder-Mead cutoffs (OOF-fit, optimistic)"
+                       if i == 0 else None)
+    ax.set_xlabel("continuous HGB prediction")
+    ax.set_ylabel("rows")
+    ax.set_title("HGB OOF predictions vs score cutoffs")
+    ax.legend(loc="upper right", fontsize=8)
+    return save_fig(fig, out_base)
+
+
+# ---------------------------------------------------------------------------
 # metrics.json sanity floor (run_schema gate: every runs/* dir needs one)
 # ---------------------------------------------------------------------------
 
@@ -597,7 +715,15 @@ def render_markdown(summary: dict[str, Any]) -> str:
     for name in summary["charts"]:
         push(f"- `{name}`")
     push("")
-    push("matplotlib is not installed in .venv, so charts are dependency-free SVG.")
+    if any(c.endswith(".png") for c in summary["charts"]):
+        push("matplotlib is installed in .venv, so the PNG report figures are "
+             "rendered alongside the dependency-free SVG charts.")
+    else:
+        push("matplotlib is not installed in .venv, so charts are "
+             "dependency-free SVG.")
+    if "figure_error" in summary:
+        push("")
+        push(f"**PNG figure generation failed this run:** {summary['figure_error']}")
     push("")
     push("## metrics.json")
     push("")
@@ -682,6 +808,19 @@ def main(argv: list[str] | None = None) -> int:
         charts = [p.relative_to(BASE_DIR).as_posix() for p in chart_paths.values()]
     except Exception as exc:  # charts are diagnostics; never fail the EDA on them
         summary["chart_error"] = f"{type(exc).__name__}: {exc}"
+
+    try:
+        figure_paths = [
+            write_quality_distribution_png(summary["class_counts"],
+                                           out_dir / "quality_distribution"),
+            write_feature_correlations_png(train,
+                                           out_dir / "feature_correlations"),
+            write_oof_vs_thresholds_png(train, out_dir.parent,
+                                        out_dir / "oof_vs_thresholds"),
+        ]
+        charts.extend(p.relative_to(BASE_DIR).as_posix() for p in figure_paths)
+    except Exception as exc:  # recorded, never swallowed; metrics untouched below
+        summary["figure_error"] = f"{type(exc).__name__}: {exc}"
     summary["charts"] = charts
 
     try:
@@ -706,7 +845,7 @@ def main(argv: list[str] | None = None) -> int:
         f"{summary['quality_checks']['train']['total_missing_cells']}"
         f"/{summary['quality_checks']['test']['total_missing_cells']}"
     )
-    print(f"summary.json / summary.md / {len(charts)} SVG charts -> {out_dir}")
+    print(f"summary.json / summary.md / {len(charts)} charts -> {out_dir}")
     return 0 if preflight.ok else 1
 
 
