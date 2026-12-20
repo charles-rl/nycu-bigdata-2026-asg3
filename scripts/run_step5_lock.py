@@ -41,12 +41,13 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
 import numbers
 import subprocess
 import sys
 import time
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -109,12 +110,49 @@ def git_commit() -> str | None:
         return None
 
 
+# Wave-1 review M7: rev-parse HEAD alone cannot detect uncommitted edits to
+# the generating code, so pin working-tree hashes of every file on this path
+# and expose dirty-tracked-file state for the same paths.
+GENERATING_FILES = [
+    "scripts/run_step5_lock.py", "scripts/run_step4_ablations.py",
+    "scripts/run_step3_winner_baseline.py", "scripts/freeze_folds.py",
+    "scripts/verify_data.py", "src/metrics_qwk.py", "src/run_schema.py",
+    "validate_submission.py",
+]
+
+
+def generating_code_hashes() -> dict[str, str]:
+    """sha256 of the working-tree bytes of every file on this code path."""
+    hashes: dict[str, str] = {}
+    for rel in GENERATING_FILES:
+        try:
+            hashes[rel] = hashlib.sha256((BASE_DIR / rel).read_bytes()).hexdigest()
+        except OSError:
+            hashes[rel] = "missing"
+    return hashes
+
+
+def git_worktree_dirty(paths: Sequence[str]) -> bool:
+    """True when tracked files under `paths` have uncommitted edits."""
+    try:
+        out = subprocess.run(["git", "-C", str(BASE_DIR), "status", "--porcelain",
+                              "--", *paths], check=True, capture_output=True,
+                             text=True).stdout.strip()
+        return bool(out)
+    except (OSError, subprocess.CalledProcessError):
+        return True
+
+
 # Reuse the step-4 winner code path verbatim: importing run_step4_ablations
 # pulls run_step3_winner_baseline through it and exposes the exact factories,
 # EV/CORAL decoders, and the nested-cutoff harness used for the accepted
 # step4_lgbm_nm record. Nothing here re-implements them.
 ab = load_sibling_module("run_step4_ablations")
-step3 = load_sibling_module("run_step3_winner_baseline")
+# run_step4_ablations already imports and re-exports run_step3_winner_baseline
+# (fit_cutoffs_nelder_mead / apply_cutoffs / sanitize_cutoffs / oof_predictions).
+# Binding to ab.step3 keeps ONE module instance on this path, so the optimizer
+# handed to ab.nested_cutoff_predictions is the identical object ab uses.
+step3 = ab.step3
 metrics_qwk = load_src_module("metrics_qwk")
 evaluate_out_of_fold = metrics_qwk.evaluate_out_of_fold
 paired_bootstrap_qwk_difference = metrics_qwk.paired_bootstrap_qwk_difference
@@ -255,6 +293,12 @@ def main(argv: list[str] | None = None) -> int:
                               {int(k): list(map(float, v)) for k, v in rec_nested.items()})
         assert_repro("nested_cutoffs_by_fit_fold", d_cuts <= REPRO_TOL,
                      f"max |cutoff delta| {d_cuts:.3e}")
+    else:
+        # Wave-1 review M2: absence of the finest-grained reproduction key
+        # must be fatal, not a silent skip of the strongest assert.
+        assert_repro("nested_cutoffs_by_fit_fold", False,
+                     "source record has no nested_cutoffs_by_fit_fold key "
+                     "(required by the lock contract)")
     d_full = max_abs_diff([float(c) for c in full_cuts],
                           [float(c) for c in recorded["full_oof_nm_cutoffs"]])
     assert_repro("full_oof_nm_cutoffs", d_full <= REPRO_TOL,
@@ -293,14 +337,21 @@ def main(argv: list[str] | None = None) -> int:
                                                   fold_ids=fold_ids, labels=LABELS)
     blend_beats = (blend_eval["qwk"] > nested_eval["qwk"]
                    and blend_delta["ci_low"] > 0.0)
-    blend_full_cuts, blend_full_ok, _ = step3.sanitize_cutoffs(
+    blend_full_cuts, blend_full_ok, blend_full_why = step3.sanitize_cutoffs(
         step3.fit_cutoffs_nelder_mead(y, oof_blend))
     blend_member_qwk = {}
-    for name, score_table in members.items():
-        nested_m, _, _ = ab.nested_cutoff_predictions(
+    blend_member_problems: dict[str, list[str]] = {}
+    for name, score_table in sorted(members.items()):
+        nested_m, _, problems_m = ab.nested_cutoff_predictions(
             score_table, y, fold_ids, step3.fit_cutoffs_nelder_mead)
         blend_member_qwk[name] = evaluate_out_of_fold(
             y, nested_m, labels=LABELS, fold_ids=fold_ids)["qwk"]
+        blend_member_problems[name] = [str(p) for p in problems_m]
+    # Wave-1 review M5: a member whose NM fit fell back to midpoint cutoffs
+    # silently contaminates the blend; acceptance additionally requires clean
+    # nested fits for the blend and every member (asymmetric-discipline fix).
+    blend_beats = (blend_beats and not problems_blend
+                   and not any(blend_member_problems.values()) and blend_full_ok)
     print(f"blend nested={blend_eval['qwk']:.6f} vs lgbm nested="
           f"{nested_eval['qwk']:.6f}; delta {blend_delta['point_estimate']:+.6f} "
           f"CI95 [{blend_delta['ci_low']:+.6f}, {blend_delta['ci_high']:+.6f}] "
@@ -314,6 +365,23 @@ def main(argv: list[str] | None = None) -> int:
         print("FATAL: non-finite test scores", file=sys.stderr)
         return 1
     sub_labels = step3.apply_cutoffs(test_scores, np.asarray(full_cuts, dtype=np.float64))
+    # Gating cross-check vs the accepted step-4 winning submission BEFORE any
+    # step-5 artifact is written (wave-1 review M1): a label mismatch now
+    # aborts instead of only printing, and a clean checkout (the compared
+    # artifact is untracked per .gitignore) records a stable skipped entry so
+    # params.reproduction_checks keeps the same shape every run.
+    step4_sub = args.runs_dir / "step4_best" / "submission.csv"
+    if step4_sub.is_file():
+        prev = pd.read_csv(step4_sub)
+        identical = bool(np.array_equal(prev["quality"].to_numpy(), sub_labels)
+                         and np.array_equal(prev["id"].to_numpy(),
+                                            test["id"].to_numpy()))
+        assert_repro("submission_vs_step4_best", identical,
+                     f"labels differ from {step4_sub}")
+        print(f"submission identical to {step4_sub}: {identical}")
+    else:
+        assert_repro("submission_vs_step4_best", True,
+                     f"skipped: {step4_sub} absent (untracked artifact)")
     final_dir = args.runs_dir / FINAL_RUN
     final_dir.mkdir(parents=True, exist_ok=True)
     submission_path = final_dir / "submission.csv"
@@ -322,18 +390,6 @@ def main(argv: list[str] | None = None) -> int:
         submission_path, index=False)
     census = dict(sorted(pd.Series(sub_labels).value_counts().items()))
     print(f"wrote {submission_path} (label counts {census})")
-
-    # Optional cross-check against the step4 candidate submission (on disk,
-    # not tracked): same model/cutoffs must give identical labels.
-    step4_sub = args.runs_dir / "step4_best" / "submission.csv"
-    if step4_sub.is_file():
-        prev = pd.read_csv(step4_sub)
-        identical = bool(np.array_equal(prev["quality"].to_numpy(), sub_labels)
-                         and np.array_equal(prev["id"].to_numpy(),
-                                            test["id"].to_numpy()))
-        checks["submission_vs_step4_best"] = {
-            "match": identical, "detail": str(step4_sub)}
-        print(f"submission identical to {step4_sub}: {identical}")
 
     # ---- AGENTS.md gate on the submission BEFORE writing the record ---------
     sub_validate = load_root_module("validate_submission")
@@ -352,7 +408,17 @@ def main(argv: list[str] | None = None) -> int:
         "warning is expected and disclosed. Nested-regime caveat (same as step3/"
         "step4): fold f's cutoffs are fit on other folds' OOF predictions whose "
         "models trained on fold f's rows, so the headline is honest for threshold "
-        "visibility but mildly optimistic vs a fully nested design.")
+        "visibility but mildly optimistic vs a fully nested design. "
+        "Known limitation (as in step-3): LightGBM squared-error leaf values "
+        "are convex combinations of train targets, so test scores stay inside "
+        "the train-target hull, and the fitted NM cutoffs fell strictly inside "
+        "the label span, so the digitize mapping structurally never emits "
+        "labels 3, 4, or 8 on this test set; if the test split carries "
+        "train-like extreme mass, QWK's quadratic weights penalize that. "
+        "Post-write self-check: the script re-validates the written record via "
+        "run_schema.validate_run_dir (non-strict) and aborts on schema errors; "
+        "the mandated operator gate 'src/run_schema.py --strict' fails only on "
+        "the disclosed fractional-cutoff warning class (zero schema errors).")
 
     repro_note = "; ".join(
         f"{k}: {'match' if v['match'] else 'MISMATCH'} ({v['detail']})"
@@ -384,7 +450,27 @@ def main(argv: list[str] | None = None) -> int:
                    "reproduction_of": SOURCE_RUN,
                    "reproduction_checks": {k: bool(v["match"]) for k, v in checks.items()},
                    "submission_refit": "full train.csv",
-                   "submission_cutoffs": "full-OOF Nelder-Mead (train OOF only)"},
+                   "submission_cutoffs": "full-OOF Nelder-Mead (train OOF only)",
+                   # Wave-1 review M4: the blend decision as machine-readable
+                   # fields (under params, which _check_optional does not
+                   # traverse, so --strict gains no new warning class).
+                   "blend_decision": {
+                       "accepted": bool(blend_beats),
+                       "blend_nested_oof_qwk": float(blend_eval["qwk"]),
+                       "lgbm_nested_oof_qwk": float(nested_eval["qwk"]),
+                       "delta_point_estimate": float(blend_delta["point_estimate"]),
+                       "bootstrap_ci95": [float(blend_delta["ci_low"]),
+                                          float(blend_delta["ci_high"])],
+                       "member_nested_oof_qwk": {
+                           k: float(v) for k, v in sorted(blend_member_qwk.items())},
+                       "member_nested_cutoff_problems": blend_member_problems,
+                       "blend_nested_cutoff_problems": [str(p) for p in problems_blend],
+                       "blend_full_cutoffs_clean": bool(blend_full_ok),
+                       "blend_full_cutoffs_why": str(blend_full_why),
+                   },
+                   "generating_code_sha256": generating_code_hashes(),
+                   "git_worktree_dirty_scripts_src": git_worktree_dirty(
+                       ["scripts", "src", "validate_submission.py"])},
         "seed": SEED,
         "labels": LABELS,
         "cutoffs": [float(c) for c in full_cuts],
@@ -406,11 +492,22 @@ def main(argv: list[str] | None = None) -> int:
         "full_oof_nm_clean": full_ok,
         "nested_cutoffs_by_fit_fold": nested_cuts_lgbm,
         "nested_cutoff_problems": [str(p) for p in problems_lgbm],
-        "validation_passed": True,
+        "validation_passed": rc == 0,
         "notes": notes,
     }
     run_schema.write_metrics(record, run_dir=final_dir, overwrite=args.overwrite)
     print(f"wrote {final_metrics}")
+    # Wave-1 review M3: self-validate the written record (non-strict; the
+    # mandated bare --strict stays an operator gate and fails only on the
+    # disclosed fractional-cutoff warning class).
+    post = run_schema.validate_run_dir(final_dir)
+    for warn in post.warnings:
+        print(f"post-write schema warning (disclosed): {warn}")
+    if post.errors:
+        print(f"FATAL: written record failed run_schema validation: {post.errors}",
+              file=sys.stderr)
+        return 1
+    print("post-write run_schema self-check: no errors")
 
     if blend_beats:
         blend_notes = (
