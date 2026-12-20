@@ -1,0 +1,124 @@
+{
+  "run_id": "step3_xgb_nm",
+  "model_family": "gbm",
+  "params": {
+    "objective": "reg:squarederror",
+    "random_state": 42,
+    "n_jobs": 1,
+    "tree_method": "auto",
+    "threshold_optimizer": "Nelder-Mead (nested OOF, honest)"
+  },
+  "seed": 42,
+  "labels": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "cutoffs": [
+    3.6144604562011944,
+    4.486460364320273,
+    5.626181127829433,
+    6.02415715910027,
+    7.655104079015709
+  ],
+  "oof_qwk": 0.3400880463514503,
+  "fold_qwk": [
+    0.33747096876701577,
+    0.33677041054762547,
+    0.33215508041398,
+    0.35449649687716567,
+    0.33918998481608875
+  ],
+  "fold_n": [
+    3000,
+    3000,
+    3000,
+    3000,
+    3000
+  ],
+  "n_folds": 5,
+  "n_train": 15000,
+  "n_val": 15000,
+  "features": [
+    "fixed acidity",
+    "volatile acidity",
+    "citric acid",
+    "residual sugar",
+    "chlorides",
+    "free sulfur dioxide",
+    "total sulfur dioxide",
+    "density",
+    "pH",
+    "sulphates",
+    "alcohol"
+  ],
+  "dataset": "data/train.csv",
+  "git_commit": "a551a4f4dd5009e3d8e7bde87a45c9b5b2983380",
+  "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
+  "runtime_seconds": 3.603,
+  "midpoint_oof_qwk": 0.28307830804750655,
+  "nested_oof_qwk": 0.3400880463514503,
+  "full_oof_nm_oof_qwk": 0.3431578434462643,
+  "full_oof_nm_cutoffs": [
+    3.6144604562011944,
+    4.486460364320273,
+    5.626181127829433,
+    6.02415715910027,
+    7.655104079015709
+  ],
+  "full_oof_nm_clean": true,
+  "nested_cutoffs_by_fit_fold": {
+    "0": [
+      3.5660529213793617,
+      4.414297213633665,
+      5.635869710419922,
+      6.024956516249992,
+      7.917990156209605
+    ],
+    "1": [
+      3.683355793769941,
+      4.587495341973911,
+      5.6024582271937575,
+      6.032970936669221,
+      7.425584781413029
+    ],
+    "2": [
+      3.6402155644428627,
+      4.410810570328274,
+      5.561483055296115,
+      6.028963242503661,
+      7.852934633283228
+    ],
+    "3": [
+      3.6681391791582847,
+      4.542967173511226,
+      5.614516096328593,
+      6.024157591241712,
+      7.677979604258688
+    ],
+    "4": [
+      3.6141737537284433,
+      4.520756997640028,
+      5.63530262734187,
+      6.021278759093269,
+      7.4924126380247404
+    ]
+  },
+  "assignment_baseline_qwk": {
+    "Baseline 1": 0.2895,
+    "Baseline 2": 0.3872,
+    "Baseline 3": 0.4364
+  },
+  "notes": "Winner-path step-3 baseline: XGBoost (objective=reg:squarederror, random_state=42, n_jobs=1) on the raw 11 features, 5-fold OOF on the frozen split, scored with the frozen metric src/metrics_qwk.evaluate_out_of_fold(labels=[3,4,5,6,7,8], fold_ids). HEADLINE oof_qwk/fold_qwk are the HONEST NESTED regime: for each fold, the five Nelder-Mead cutoffs (task-mandated scipy.optimize helper, init [3.5,4.5,5.5,6.5,7.5], maxiter 500) were fit on the OTHER folds' OOF predictions only, then applied to the held-out fold, so no fold's thresholds saw its own rows. Per-fold fitted cutoffs under 'nested_cutoffs_by_fit_fold'. midpoint_oof_qwk is the fixed [3.5,4.5,5.5,6.5,7.5] score. full_oof_nm_oof_qwk/'full_oof_nm_cutoffs' are OPTIMISTIC diagnostics: cutoffs fit on all OOF rows then scored on those same rows. Recorded 'cutoffs' are the full-OOF NM cutoffs used to map the submission (fit on TRAIN OOF predictions only; the test set was never seen by the optimizer), NOT the per-fold nested cutoffs. Mapping: np.digitize, i.e. pred >= cutoff maps to the upper class (fractional midpoint-threshold style, clipped to [3,8] by construction). Expected test QWK for submission.csv is nearer the nested estimate than the full-OOF diagnostic. Optimizer output is sorted and legality-checked (strictly increasing inside the label span; midpoint fallback otherwise) because scipy's Nelder-Mead returns unsorted/outrange candidates unchecked. Recorded cutoffs are full-precision, so re-applying them to the OOF/test predictions reproduces these artifacts exactly. Comparison caveats: assignment_baseline_qwk are Kaggle TEST-set leaderboard scores, a cross-set comparison against this OOF estimate; step2_hgb_nmthr's oof_qwk 0.4107 is an optimistic full-OOF NM re-threshold per its own record, so the like-for-like comparison is this nested 0.3401 vs step2_hgb's fixed-cutoff 0.3313. Nested-regime caveat: the shared single OOF table (user-mandated) means a fold's cutoffs are fit on other folds' OOF predictions whose models did train on that fold's rows, so the headline is honest for threshold visibility but stays mildly optimistic vs a fully nested design that refits models per outer fold. Known limitation: submission.csv label census is {4: 5, 5: 5536, 6: 2445, 7: 2014} — never 3 or 8 (train has 291 extreme rows, 1.94%); squared-error XGBoost leaf values are convex combinations of train targets so predictions stay inside [3, 8], and this default-parameter model never crossed the extreme boundaries on test; if test carries train-like extreme mass, QWK's quadratic weights penalize that.",
+  "timestamp_utc": "2026-12-20T05:36:53+00:00",
+  "fold_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ]
+}
