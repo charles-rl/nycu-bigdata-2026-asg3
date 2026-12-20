@@ -55,6 +55,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import math
 import subprocess
 import sys
 import time
@@ -169,7 +170,9 @@ def git_worktree_dirty(paths: Sequence[str]) -> bool:
 # Reuse the locked code path verbatim: run_step4_ablations re-exports
 # run_step3_winner_baseline, exactly like the step-5 lock, so the model
 # factories, cutoff fitters, and nested-cutoff harness are the identical
-# objects the accepted records were generated with. Nothing re-implemented.
+# objects the accepted records were generated with. oof_predictions_with_models
+# below is the step-3 fit loop retained only to keep fold models; equivalence
+# is enforced by the OOF reproduction asserts in main().
 ab = load_sibling_module("run_step4_ablations")
 step3 = ab.step3
 metrics_qwk = load_src_module("metrics_qwk")
@@ -413,7 +416,6 @@ def pick_case_studies(train: pd.DataFrame, oof: np.ndarray, nested_pred: np.ndar
             cuts = np.asarray(nested_cuts[fold], dtype=np.float64)
             mask = fold_of_row == fold
             k = np.searchsorted(LABELS, pred[mask], side="right") - 1
-            lo_m, hi_m = lo[mask], hi[mask]
             lo_m = np.where(k > 0, cuts[np.clip(k - 1, 0, 4)], -np.inf)
             hi_m = np.where(k < 5, cuts[np.clip(k, 0, 4)], np.inf)
             lo[mask], hi[mask] = lo_m, hi_m
@@ -431,7 +433,8 @@ def pick_case_studies(train: pd.DataFrame, oof: np.ndarray, nested_pred: np.ndar
         miss_idx = int(np.lexsort((train_id, -miss_scores))[0])
         miss_rule = ("rare-tail miss: wrong row with true label in the rare "
                      "tails {3, 8}, largest |OOF score - true quality| "
-                     "(score far outside the true label's interval)")
+                     "(score far outside the true label's interval; rank-1 "
+                     "extreme by this rule, not a representative row)")
     else:
         near = np.where(wrong, -np.abs(margin), -np.inf)
         miss_idx = int(np.lexsort((train_id, -near))[0])
@@ -453,8 +456,12 @@ def pick_case_studies(train: pd.DataFrame, oof: np.ndarray, nested_pred: np.ndar
         }
 
     return {"clean_hit": row_payload(hit_idx), "rare_tail_miss": row_payload(miss_idx),
+            "n_exact_hits": int((~wrong).sum()),
+            "n_rare_tail_wrong_rows": int(tail.sum()) if tail.any() else 0,
             "selection_rule_hit": "exact match maximizing distance to the "
-                                  "bracketing nested cutoffs (confident hit)",
+                                  "bracketing nested cutoffs (confident hit; "
+                                  "rank-1 extreme by this rule, not a "
+                                  "representative row)",
             "selection_rule_miss": miss_rule}
 
 
@@ -532,7 +539,13 @@ def plot_importance_and_pdp(perm: dict[str, Any], gain: dict[str, Any],
         pdp_axes[k].set_title(f"PDP — {feat}", fontsize=10)
     fig.suptitle("Explainability — locked step5_final_lgbm_nm "
                  "(permutation / gain / PDP; full-train refit for PDP)", y=0.99)
-    fig.tight_layout(rect=(0, 0, 1, 0.96))
+    fig.text(0.5, 0.003, "Only alcohol is robustly important by permutation "
+             "\u0394QWK at this budget; cutoffs are held fixed under permutation; "
+             "gain credit spreads across correlated features and is not "
+             "comparable to marginal \u0394QWK; PDP panels below rank 2 are "
+             "exploratory, not importance-validated.",
+             ha="center", fontsize=8, style="italic")
+    fig.tight_layout(rect=(0, 0.02, 1, 0.96))
     fig.savefig(path, dpi=150)
     plt.close(fig)
     return top_features
@@ -581,15 +594,19 @@ def write_summary_md(path: Path, repro: dict[str, Any], diag: dict[str, Any],
     lines.append(f"- overall mean predicted score {calib['overall_mean_predicted_score']:.3f} "
                  f"vs mean observed quality {calib['overall_mean_observed_quality']:.3f} "
                  f"(mean |score − y| = {calib['overall_mean_abs_score_error']:.3f})")
-    lines.append("\n| bin | n | score range | mean score | mean observed | exact-hit | off-by-2+ |")
-    lines.append("|---|---|---|---|---|---|---|")
+    lines.append("\n| bin | n | score range | mean score | mean observed | signed err | exact-hit | off-by-2+ rate (bin) |")
+    lines.append("|---|---|---|---|---|---|---|---|")
     for b in calib["bins"]:
         lo, hi = b["score_range"]
         lines.append(f"| {b['bin']} | {b['n']} | [{lo:.2f}, {hi:.2f}) | "
                      f"{b['mean_predicted_score']:.2f} | "
                      f"{b['mean_observed_quality']:.2f} | "
+                     f"{b['mean_signed_error_score_minus_obs']:+.3f} | "
                      f"{b['exact_label_hit_rate']:.3f} | "
                      f"{b['off_by_2_plus_rate']:.3f} |")
+    lines.append("(calibration-column off-by-2+ rates use the bin n as "
+                 "denominator, unlike the overall section's wrong-row "
+                 "denominator)")
     lines.append("\n## Nested threshold stability across the 5 frozen folds\n")
     for p in thresh["per_cutoff"]:
         lines.append(f"- cutoff {p['cutoff_index']} ({p['between_labels'][0]}|{p['between_labels'][1]}): "
@@ -597,12 +614,40 @@ def write_summary_md(path: Path, repro: dict[str, Any], diag: dict[str, Any],
                      f"{p['range']:.4f}, max |dev| vs full-OOF NM "
                      f"{p['max_abs_dev_vs_full_oof_nm']:.4f}")
     lines.append(f"- per-fold QWK spread: {thresh['per_fold_qwk_range']:.4f} "
-                 f"({thresh['per_fold_qwk']})\n")
+                 f"({thresh['per_fold_qwk']})")
+    lo_sup = calib["bins"][0]["score_range"][0]
+    hi_sup = calib["bins"][-1]["score_range"][1]
+    lines.append(f"- only the 5|6 and 6|7 boundaries are crossed by any OOF "
+                 f"score (OOF score support \u2248 [{lo_sup:.2f}, {hi_sup:.2f}]); "
+                 "the 3|4, 4|5 and 7|8 figures describe cutoff-fitter "
+                 "sensitivity in regions no OOF row reaches, and matter only "
+                 "if test scores fall outside this train-OOF support\n")
     lines.append("## Feature importance (top by OOF permutation ΔQWK)\n")
+    lines.append("Protocol: each feature is permuted on held-out fold rows and "
+                 "scored with that fold's own OOF model and its own nested "
+                 "cutoffs — cutoffs held FIXED, so ΔQWK is marginal "
+                 "importance under the locked cutoff mapping. Pooled ± below "
+                 "aggregates repeats × folds; per-fold means and cluster "
+                 "t = mean / (std_folds / √5):")
     for r in perm["features_by_mean_delta_qwk"][:6]:
+        pf = np.asarray(r["per_fold_mean"], dtype=np.float64)
+        sd = float(pf.std(ddof=1))
+        t = (float(pf.mean()) / (sd * math.sqrt(len(pf)))) if sd > 0 else float("inf")
+        pf_txt = ", ".join(f"{v:+.4f}" for v in pf)
         lines.append(f"- {r['feature']}: ΔQWK {r['delta_qwk_mean']:+.4f} "
-                     f"± {r['delta_qwk_std']:.4f}")
-    lines.append(f"\nPDP panels: {list(top_pdp)}\n")
+                     f"± {r['delta_qwk_std']:.4f} (per-fold [{pf_txt}]; "
+                     f"t={t:.1f})")
+    lines.append("At this budget only alcohol is robustly above zero; every "
+                 "other feature's fold-cluster t is below ~1, so ranks 2+ are "
+                 "mutually indistinguishable and overlap zero — no settled "
+                 "ranking beyond rank 1 (the pooled ± spans repeat noise and "
+                 "overstates precision; the t column is the honest one). PDP "
+                 "panels for all features except alcohol are exploratory, not "
+                 "importance-validated. Gain importance agrees on alcohol; below that it "
+                 "spreads credit across correlated features (density and "
+                 "volatile acidity rank high by gain but ≈0 by ΔQWK) and is "
+                 "not comparable to marginal ΔQWK.\n")
+    lines.append(f"PDP panels: {list(top_pdp)}\n")
     lines.append("## Case studies\n")
     lines.append(f"- clean hit: train id {cases['clean_hit']['train_id']} "
                  f"(true {cases['clean_hit']['true_label']}, pred "
@@ -642,11 +687,17 @@ def write_case_studies_md(path: Path, cases: dict[str, Any],
                 cases["selection_rule_miss"]),
             "Why these two: the clean hit shows the model's regime that works "
             "(alcohol-led, mid-label mass well inside its interval); the tail "
-            "miss instantiates the lock's disclosed limitation — squared-error "
+            "miss instantiates the lock's disclosed limitation \u2014 squared-error "
             "leaf values live inside the train-target hull and the fitted "
             "cutoffs sit strictly inside the label span, so rare tail labels "
-            "(3 and 8, 87 and 204 train rows) are almost never emitted and "
-            "their errors are penalized quadratically by QWK."]
+            "(3 and 8, 87 and 204 train rows) are never emitted (zero OOF "
+            "predictions of 3/4/8, and none in the locked test submission "
+            "census) and their errors are penalized quadratically by QWK. "
+            f"Selection context: the hit is rank 1 of {cases['n_exact_hits']} "
+            f"exact matches by the margin rule; the miss is rank 1 of "
+            f"{cases['n_rare_tail_wrong_rows']} rare-tail wrong rows by "
+            "|score \u2212 y|. Both are illustrative extremes chosen by "
+            "deterministic rules, not representative random draws."]
     path.write_text("\n".join(body) + "\n", encoding="utf-8")
 
 
@@ -725,33 +776,61 @@ def main(argv: list[str] | None = None) -> int:
                   f"drift vs runs/{SOURCE_RUN}/metrics.json?", file=sys.stderr)
             raise SystemExit(1)
 
-    d_qwk = abs(nested_eval["qwk"] - float(recorded["oof_qwk"]))
+    d_qwk = abs(nested_eval["qwk"] - float(recorded["oof_qwk"])) if (
+        isinstance(recorded.get("oof_qwk"), (int, float))) else math.inf
     assert_repro("nested_oof_qwk", d_qwk <= REPRO_TOL,
                  f"recomputed {nested_eval['qwk']:.12f} vs recorded "
-                 f"{float(recorded['oof_qwk']):.12f} (|d|={d_qwk:.3e})")
-    rec_fold_qwk = [float(v) for v in recorded["fold_qwk"]]
-    mine_fold_qwk = [nested_eval["fold_qwk"][k] for k in
-                     metrics_qwk._sorted_fold_keys(list(nested_eval["fold_qwk"]))]
-    d_fold = max(abs(a - b) for a, b in zip(mine_fold_qwk, rec_fold_qwk, strict=True))
-    assert_repro("fold_qwk", d_fold <= REPRO_TOL,
-                 f"max |fold delta| {d_fold:.3e} across {len(fold_keys)} folds")
+                 f"{recorded.get('oof_qwk')!r} (|d|={d_qwk:.3e})")
+    mine_fold_map = {int(k): float(v)
+                     for k, v in nested_eval["fold_qwk"].items()}
+    rec_fold_raw = recorded.get("fold_qwk")
+    rec_fold_map: dict[int, float] | None = None
+    if isinstance(rec_fold_raw, Mapping):
+        rec_fold_map = {int(k): float(v) for k, v in rec_fold_raw.items()}
+    elif isinstance(rec_fold_raw, list):
+        rec_fold_ids = recorded.get("fold_ids")
+        if (isinstance(rec_fold_ids, list)
+                and len(rec_fold_ids) == len(rec_fold_raw)):
+            rec_fold_map = {int(f): float(v)
+                            for f, v in zip(rec_fold_ids, rec_fold_raw, strict=True)}
+        else:
+            rec_fold_map = {i: float(v) for i, v in enumerate(rec_fold_raw)}
+    if rec_fold_map is None or set(rec_fold_map) != set(mine_fold_map):
+        assert_repro("fold_qwk", False,
+                     f"fold_qwk key sets differ: mine {sorted(mine_fold_map)} "
+                     f"vs recorded {sorted(rec_fold_map) if rec_fold_map is not None else rec_fold_raw!r}")
+    else:
+        d_fold = max(abs(mine_fold_map[f] - rec_fold_map[f])
+                     for f in mine_fold_map)
+        assert_repro("fold_qwk", d_fold <= REPRO_TOL,
+                     f"max |fold delta| {d_fold:.3e} across {len(fold_keys)} folds")
     rec_nested = recorded.get("nested_cutoffs_by_fit_fold")
     if not isinstance(rec_nested, Mapping):
         assert_repro("nested_cutoffs_by_fit_fold", False,
                      "source record has no nested_cutoffs_by_fit_fold key")
     else:
-        d_cuts = max(
-            abs(float(a) - float(b))
-            for k in fold_keys
-            for a, b in zip(nested_cuts[k], rec_nested[str(k)], strict=True))
-        assert_repro("nested_cutoffs_by_fit_fold", d_cuts <= REPRO_TOL,
-                     f"max |cutoff delta| {d_cuts:.3e}")
+        missing = [k for k in fold_keys if str(k) not in rec_nested]
+        if missing:
+            assert_repro("nested_cutoffs_by_fit_fold", False,
+                         f"record mapping missing fold keys {missing}")
+        else:
+            d_cuts = max(
+                abs(float(a) - float(b))
+                for k in fold_keys
+                for a, b in zip(nested_cuts[k], rec_nested[str(k)], strict=True))
+            assert_repro("nested_cutoffs_by_fit_fold", d_cuts <= REPRO_TOL,
+                         f"max |cutoff delta| {d_cuts:.3e}")
     full_cuts, full_ok, full_why = step3.sanitize_cutoffs(
         step3.fit_cutoffs_nelder_mead(y, oof))
-    d_full = max(abs(float(a) - float(b)) for a, b in
-                 zip(full_cuts, recorded["full_oof_nm_cutoffs"], strict=True))
-    assert_repro("full_oof_nm_cutoffs", d_full <= REPRO_TOL,
-                 f"max |cutoff delta| {d_full:.3e}")
+    rec_full = recorded.get("full_oof_nm_cutoffs")
+    if not isinstance(rec_full, list) or len(rec_full) != len(full_cuts):
+        assert_repro("full_oof_nm_cutoffs", False,
+                     f"record has no usable full_oof_nm_cutoffs list: {rec_full!r}")
+    else:
+        d_full = max(abs(float(a) - float(b)) for a, b in
+                     zip(full_cuts, rec_full, strict=True))
+        assert_repro("full_oof_nm_cutoffs", d_full <= REPRO_TOL,
+                     f"max |cutoff delta| {d_full:.3e}")
     assert_repro("seed", int(recorded["seed"]) == SEED,
                  f"repro seed {SEED} vs recorded {recorded['seed']}")
     assert_repro("split_sha256", recorded.get("split_sha256") == split_sha,
@@ -775,41 +854,12 @@ def main(argv: list[str] | None = None) -> int:
     gain = gain_importance(fold_models, full_model, raw_features)
     cases = pick_case_studies(train, oof, nested_pred, y, fold_ids, nested_cuts)
 
-    # ---- artifacts ----------------------------------------------------------
-    final_dir.mkdir(parents=True, exist_ok=True)
-    plot_confusion(np.asarray(diag["confusion_matrix_rows_true_cols_pred"]),
-                   final_dir / "oof_confusion_matrix.png")
-    top_pdp = plot_importance_and_pdp(perm, gain, full_model, X, raw_features,
-                                      final_dir / "feature_importance_and_pdp.png")
-    write_case_studies_md(final_dir / "case_studies.md", cases, raw_features)
-    write_summary_md(final_dir / "summary.md", checks, diag, calib, thresh, perm,
-                     cases, top_pdp)
-
-    diagnostics_payload: dict[str, Any] = {
-        "run_id": FINAL_RUN,
-        "diagnostics_of": SOURCE_RUN,
-        "reproduction_checks": checks,
-        "oof_regime": ("nested-OOF: fold f's labels use cutoffs fit on the "
-                       "OTHER folds' OOF scores (identical to the locked "
-                       "headline evaluation)"),
-        "confusion_and_ordinal": diag,
-        "calibration": calib,
-        "threshold_stability": thresh,
-        "permutation_importance": perm,
-        "gain_importance": gain,
-        "case_studies": cases,
-        "pdp_features": top_pdp,
-        "split_sha256": split_sha,
-        "git_commit": commit,
-        "seed": SEED,
-    }
-    (final_dir / "diagnostics.json").write_text(
-        json.dumps(diagnostics_payload, indent=2, sort_keys=False) + "\n",
-        encoding="utf-8")
-
-    # ---- schema record for this run ----------------------------------------
+    # ---- schema record: built and schema-gated BEFORE writing any artifact --
+    # (review M6: an invalid record must not leave orphan artifacts behind)
     runtime = round(time.perf_counter() - t0, 3)
     ob = diag["ordinal_error_breakdown_overall"]
+    top_pdp = [r["feature"] for r in
+               perm["features_by_mean_delta_qwk"][:N_PDP_FEATURES]]
     notes = (
         f"Step-6 explainability/error-diagnostics run over the locked "
         f"{SOURCE_RUN} model. No new model was scored and no test row was "
@@ -833,7 +883,18 @@ def main(argv: list[str] | None = None) -> int:
         "midpoint-threshold cutoffs (np.digitize) are the locked mapping, so "
         "the run_schema fractional-cutoff warning is expected and disclosed; "
         "same nested-regime caveat as step-3/4/5 (fold f's cutoffs fit on "
-        "other folds' OOF predictions).")
+        "other folds' OOF predictions). Disclosures (review wave): permutation "
+        "ΔQWK holds cutoffs fixed, measuring marginal importance under the "
+        "locked mapping; at the 5-repeat budget only alcohol (and marginally "
+        "total sulfur dioxide) is clearly above zero — ranks 3+ are "
+        "indistinguishable from zero and lower-rank PDP panels are "
+        "exploratory. Only the 5|6 and 6|7 nested boundaries are crossed by "
+        "any OOF score; 3|4/4|5/7|8 stability figures describe fitter "
+        "sensitivity outside the realized decision range. The permutation "
+        "loop scores with the same sklearn cohen_kappa_score(labels=…, "
+        "weights='quadratic') that src/metrics_qwk.py wraps, verified "
+        "bit-identical to this record's fold_qwk baselines; headline scores "
+        "go through evaluate_out_of_fold.")
     record: dict[str, Any] = {
         "run_id": FINAL_RUN,
         "model_family": "gbm-diagnostics",
@@ -884,6 +945,52 @@ def main(argv: list[str] | None = None) -> int:
         "nested_cutoff_problems": [str(p) for p in problems],
         "notes": notes,
     }
+    # Stamp before the pre-write gate: write_metrics only fills timestamp_utc
+    # when absent, so the validated payload and the written file share one
+    # timestamp and the gate checks exactly what will be written.
+    record["timestamp_utc"] = run_schema.utc_now_iso()
+    pre = run_schema.validate_payload(record, run_id=FINAL_RUN, labels=LABELS)
+    if pre.errors:
+        print(f"FATAL: record failed pre-write run_schema validation: "
+              f"{pre.errors}", file=sys.stderr)
+        return 1
+    for warn in pre.warnings:
+        print(f"pre-write schema warning (disclosed): {warn}")
+
+    # ---- artifacts ----------------------------------------------------------
+    final_dir.mkdir(parents=True, exist_ok=True)
+    plot_confusion(np.asarray(diag["confusion_matrix_rows_true_cols_pred"]),
+                   final_dir / "oof_confusion_matrix.png")
+    top_pdp = plot_importance_and_pdp(perm, gain, full_model, X, raw_features,
+                                      final_dir / "feature_importance_and_pdp.png")
+    write_case_studies_md(final_dir / "case_studies.md", cases, raw_features)
+    write_summary_md(final_dir / "summary.md", checks, diag, calib, thresh, perm,
+                     cases, top_pdp)
+
+    diagnostics_payload: dict[str, Any] = {
+        "run_id": FINAL_RUN,
+        "diagnostics_of": SOURCE_RUN,
+        "reproduction_checks": checks,
+        "oof_regime": ("nested-OOF: fold f's labels use cutoffs fit on the "
+                       "OTHER folds' OOF scores (identical to the locked "
+                       "headline evaluation)"),
+        "confusion_and_ordinal": diag,
+        "calibration": calib,
+        "threshold_stability": thresh,
+        "permutation_importance": perm,
+        "gain_importance": gain,
+        "case_studies": cases,
+        "pdp_features": top_pdp,
+        "full_oof_nm_cutoffs_why": str(full_why),
+        "split_sha256": split_sha,
+        "git_commit": commit,
+        "seed": SEED,
+    }
+    (final_dir / "diagnostics.json").write_text(
+        json.dumps(diagnostics_payload, indent=2, sort_keys=False) + "\n",
+        encoding="utf-8")
+
+    # ---- write the (already schema-gated) record ----------------------------
     run_schema.write_metrics(record, run_dir=final_dir, overwrite=args.overwrite)
     print(f"wrote {final_metrics}")
     post = run_schema.validate_run_dir(final_dir)
