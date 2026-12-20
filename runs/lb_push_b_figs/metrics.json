@@ -1,0 +1,111 @@
+{
+  "run_id": "lb_push_b_figs",
+  "model_family": "visual-diagnostics part-b figures",
+  "seed": 42,
+  "labels": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "cutoffs": [
+    3.2165186036877147,
+    5.236473987877352,
+    5.599939064203311,
+    5.946038821085437,
+    6.347210996206327
+  ],
+  "oof_qwk": 0.39637111984318707,
+  "fold_qwk": [
+    0.3942288445398071,
+    0.3943559234132623,
+    0.4049612336684323,
+    0.40876104382393086,
+    0.3797914303436979
+  ],
+  "fold_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "fold_n": [
+    3000,
+    3000,
+    3000,
+    3000,
+    3000
+  ],
+  "n_folds": 5,
+  "n_train": 15000,
+  "n_val": 15000,
+  "features": [
+    "fixed acidity",
+    "volatile acidity",
+    "citric acid",
+    "residual sugar",
+    "chlorides",
+    "free sulfur dioxide",
+    "total sulfur dioxide",
+    "density",
+    "pH",
+    "sulphates",
+    "alcohol"
+  ],
+  "dataset": "data/train.csv",
+  "git_commit": "6a860c1eafbc750a56c4dac6df39fdde9a568f3e",
+  "runtime_seconds": 10.154,
+  "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
+  "validation_passed": true,
+  "bootstrap_ci95": [
+    0.015299976735697135,
+    0.028016166425368673
+  ],
+  "params": {
+    "purpose": "Part B targeted visual diagnostics, lb_push_best vs locked step5",
+    "figures": [
+      "leaderboard_delta_forest.png",
+      "confusion_matrix_delta.png",
+      "cutoff_shift_comparison.png",
+      "census_and_error_shares.png"
+    ],
+    "source_records": [
+      "runs/step5_final_lgbm_nm/metrics.json",
+      "runs/lb_push_best/metrics.json",
+      "runs/lb_push_*/metrics.json (leaderboard rows)",
+      "runs/lb_push_diag/diagnostics.json",
+      "runs/lb_push_hpo/scores/lgbm_coral.npy"
+    ],
+    "best_nested_oof_qwk": 0.41813268018636984,
+    "delta_nested_qwk_best_minus_locked": 0.021761560343182773,
+    "locked_full_oof_nm_cutoffs": [
+      3.6116153393169967,
+      4.696469540297875,
+      5.5986967482200996,
+      5.977896446041374,
+      7.481839838480351
+    ],
+    "submission_census_locked": {
+      "5": 5431,
+      "6": 2461,
+      "7": 2108
+    },
+    "submission_census_best": {
+      "5": 5371,
+      "6": 2420,
+      "7": 1894,
+      "8": 315
+    },
+    "repro_checks": {
+      "locked_qwk_delta": 0.0,
+      "coral_qwk_delta": 0.0,
+      "locked_cut_max_delta": 0.0,
+      "coral_cut_max_delta": 0.0
+    }
+  },
+  "notes": "LB-Push Part B visual-diagnostics run: scripts/run_lb_push_b.py renders four PNGs into this directory comparing lb_push_best (lgbm_coral expected-grade OOF scores + quantile-init Nelder-Mead cutoffs) against the locked step5_final_lgbm_nm. No model training or search is re-run; the only compute is the deterministic locked-OOF reproduction Part A performs. Reproduction checks at write time vs the frozen records: locked nested QWK 0.396371119843 (|d|=0.0e+00 < 1e-9), coral nested QWK 0.418132680186 (|d|=0.0e+00), recomputed per-fold nested cutoffs max |d| = 0.0e+00 (locked) / 0.0e+00 (coral). Field semantics here: 'oof_qwk' is the locked reference bar quoted verbatim from runs/step5_final_lgbm_nm/metrics.json; 'cutoffs' are the lb_push_best full-OOF quantile-NM cutoffs from runs/lb_push_best/metrics.json; 'fold_qwk'/'fold_n'/'fold_ids' are that locked record's per-fold values; 'bootstrap_ci95' is the paired-bootstrap delta CI (lb_push_best minus locked) quoted from runs/lb_push_best/metrics.json. Every other number in the figures (nested QWKs, CIs, cutoffs, train census {3:87, 4:459, 5:6307, 6:6059, 7:1884, 8:204}) is read directly from runs/*/metrics.json or the cited artifacts, never typed from memory. Fractional midpoint-threshold/NM cutoffs (np.digitize, pred >= cutoff -> upper class) are the chosen mapping, so the run_schema fractional-cutoff warning is expected and disclosed; validate_submission.py passed for runs/lb_push_best/submission.csv at record time; the operator gate 'src/run_schema.py --strict' fails repo-wide only on the disclosed fractional-cutoff warning class (zero schema errors).",
+  "timestamp_utc": "2026-12-20T12:39:44+00:00"
+}
