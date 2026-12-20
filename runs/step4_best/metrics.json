@@ -1,0 +1,84 @@
+{
+  "run_id": "step4_best",
+  "model_family": "gbm",
+  "params": {
+    "best_variant": "lgbm_nm",
+    "submission_refit": "full train.csv",
+    "submission_cutoffs": "full-OOF Nelder-Mead (train OOF only)",
+    "blend_weights": null
+  },
+  "seed": 42,
+  "labels": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "cutoffs": [
+    3.6116153393169967,
+    4.696469540297875,
+    5.5986967482200996,
+    5.977896446041374,
+    7.481839838480351
+  ],
+  "oof_qwk": 0.39637111984318707,
+  "fold_qwk": [
+    0.3942288445398071,
+    0.3943559234132623,
+    0.4049612336684323,
+    0.40876104382393086,
+    0.3797914303436979
+  ],
+  "fold_n": [
+    3000,
+    3000,
+    3000,
+    3000,
+    3000
+  ],
+  "n_folds": 5,
+  "n_train": 15000,
+  "n_val": 15000,
+  "features": [
+    "fixed acidity",
+    "volatile acidity",
+    "citric acid",
+    "residual sugar",
+    "chlorides",
+    "free sulfur dioxide",
+    "total sulfur dioxide",
+    "density",
+    "pH",
+    "sulphates",
+    "alcohol"
+  ],
+  "dataset": "data/train.csv",
+  "git_commit": "9666c545721c891e74fa382d57c026b82fe53ec4",
+  "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
+  "runtime_seconds": 191.664,
+  "full_oof_nm_oof_qwk": 0.3993945665352673,
+  "full_oof_nm_cutoffs": [
+    3.6116153393169967,
+    4.696469540297875,
+    5.5986967482200996,
+    5.977896446041374,
+    7.481839838480351
+  ],
+  "full_oof_nm_clean": true,
+  "bootstrap_ci95": [
+    0.04587317173885739,
+    0.06631912445560857
+  ],
+  "validation_passed": true,
+  "notes": "Best step-4 candidate: step4_lgbm_nm (accepted single-factor ablation). Submission pipeline: full-train refit of the winning variant (lgbm_nm), mapped through the variant's full-OOF Nelder-Mead cutoffs (fit on train OOF only; test never used by the optimizer). Headline nested OOF QWK is the same honest nested regime as the ablation records. delta_vs_step3 point +0.056283, CI95 [+0.045873, +0.066319]. Fractional midpoint-threshold cutoffs (np.digitize, pred >= cutoff -> upper class) are the chosen mapping, so the run_schema fractional-cutoff warning is expected and disclosed. Reference is the recomputed step3_xgb_nm nested predictions (asserted bit-equal to the record). Acceptance bar: nested OOF QWK > control AND paired-bootstrap 95% CI lower bound (frozen metrics_qwk.paired_bootstrap_qwk_difference, seed 42, n=2000) > 0. Nested-regime caveat (same as step3): fold f's cutoffs are fit on other folds' OOF predictions whose models trained on fold f's rows, so the headline is honest for threshold visibility but mildly optimistic vs a fully nested design. Fractional-cutoff warning expected and disclosed.",
+  "timestamp_utc": "2026-12-20T06:56:37+00:00",
+  "fold_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ]
+}

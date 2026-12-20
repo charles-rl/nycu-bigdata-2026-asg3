@@ -1,0 +1,132 @@
+{
+  "run_id": "step4_blend_equal",
+  "model_family": "ensemble",
+  "params": {
+    "members": [
+      "xgb reg",
+      "lgbm",
+      "catboost"
+    ],
+    "weights": [
+      0.3333333333333333,
+      0.3333333333333333,
+      0.3333333333333333
+    ],
+    "threshold_optimizer": "Nelder-Mead (nested OOF, honest)"
+  },
+  "seed": 42,
+  "labels": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "cutoffs": [
+    3.554406321086078,
+    4.4298527754866175,
+    5.609498483698244,
+    6.022482257794342,
+    7.85158535163594
+  ],
+  "oof_qwk": 0.37278391167389113,
+  "fold_qwk": [
+    0.377926899966437,
+    0.3878795443167192,
+    0.29653010434282356,
+    0.40780123177343797,
+    0.37514631560103007
+  ],
+  "fold_n": [
+    3000,
+    3000,
+    3000,
+    3000,
+    3000
+  ],
+  "n_folds": 5,
+  "n_train": 15000,
+  "n_val": 15000,
+  "features": [
+    "fixed acidity",
+    "volatile acidity",
+    "citric acid",
+    "residual sugar",
+    "chlorides",
+    "free sulfur dioxide",
+    "total sulfur dioxide",
+    "density",
+    "pH",
+    "sulphates",
+    "alcohol"
+  ],
+  "dataset": "data/train.csv",
+  "git_commit": "9666c545721c891e74fa382d57c026b82fe53ec4",
+  "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
+  "runtime_seconds": 16.274,
+  "midpoint_oof_qwk": 0.30926059820682705,
+  "nested_oof_qwk": 0.37278391167389113,
+  "full_oof_nm_oof_qwk": 0.392104774288383,
+  "full_oof_nm_cutoffs": [
+    3.554406321086078,
+    4.4298527754866175,
+    5.609498483698244,
+    6.022482257794342,
+    7.85158535163594
+  ],
+  "full_oof_nm_clean": true,
+  "nested_cutoffs_by_fit_fold": {
+    "0": [
+      3.5527299024607224,
+      4.477182411022328,
+      5.652814700422862,
+      6.020748011203482,
+      7.866592746833604
+    ],
+    "1": [
+      3.5232309685108545,
+      4.534944402933654,
+      5.610792608212636,
+      6.020775909192792,
+      7.788396715066163
+    ],
+    "2": [
+      3.5,
+      4.5,
+      5.5,
+      6.5,
+      7.5
+    ],
+    "3": [
+      3.7132106010247683,
+      4.682420493368029,
+      5.59940958646134,
+      6.020737857632229,
+      7.425834410111245
+    ],
+    "4": [
+      3.603798201412193,
+      4.5320192000919715,
+      5.609677849757217,
+      5.972485080664482,
+      7.783948233797929
+    ]
+  },
+  "nested_cutoff_problems": [
+    "fold 2: optimizer output out of legal region (in_span=False increasing=True); fell back to midpoint cutoffs"
+  ],
+  "bootstrap_ci95": [
+    0.024044236509301382,
+    0.04153736087037714
+  ],
+  "notes": "Step-4 single-factor ablation 'blend_equal' vs control (XGBoost reg:squarederror raw 11 features, nested NM cutoffs; identical model/folds/seed elsewhere). Blending factor only: equal-weight average of the three raw-feature GBM OOF scores (the same OOF tables the family ablations logged). Fractional midpoint-threshold cutoffs (np.digitize, pred >= cutoff -> upper class) are the chosen mapping, so the run_schema fractional-cutoff warning is expected and disclosed. Reference is the recomputed step3_xgb_nm nested predictions (asserted bit-equal to the record). Acceptance bar: nested OOF QWK > control AND paired-bootstrap 95% CI lower bound (frozen metrics_qwk.paired_bootstrap_qwk_difference, seed 42, n=2000) > 0. Nested-regime caveat (same as step3): fold f's cutoffs are fit on other folds' OOF predictions whose models trained on fold f's rows, so the headline is honest for threshold visibility but mildly optimistic vs a fully nested design. Cutoff legality: full-OOF fit clean=True (cutoffs sorted, strictly increasing, inside span). Nested-fit sanitization issues: ['fold 2: optimizer output out of legal region (in_span=False increasing=True); fell back to midpoint cutoffs']. VERDICT accepted: nested 0.372784 > control 0.340088, delta +0.032696 CI95 [+0.024044, +0.041537] > 0",
+  "timestamp_utc": "2026-12-20T06:56:07+00:00",
+  "fold_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ]
+}
