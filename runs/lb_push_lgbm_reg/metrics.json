@@ -1,0 +1,136 @@
+{
+  "run_id": "lb_push_lgbm_reg",
+  "model_family": "lgbm-regressor",
+  "params": {
+    "n_estimators": 2461,
+    "learning_rate": 0.05104801115602926,
+    "num_leaves": 26,
+    "min_child_samples": 82,
+    "feature_fraction": 0.9310524687970329,
+    "bagging_fraction": 0.8526657596488258,
+    "bagging_freq": 1,
+    "lambda_l1": 2.2742632202561213,
+    "lambda_l2": 3.545259681298684,
+    "min_gain_to_split": 0.19413960487898066,
+    "threshold_optimizer": "Nelder-Mead from fixed midpoint (nested OOF, fold f fit on other folds)",
+    "full_oof_regime": "midpoint_nm",
+    "threads": 8,
+    "hpo_best_objective": 0.7349447114327539,
+    "hpo_n_trials": 3,
+    "hpo_trials_file": "runs/lb_push_hpo/hpo_trials.json",
+    "score_table": "runs/lb_push_hpo/scores/lgbm_reg.npy"
+  },
+  "seed": 42,
+  "labels": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "cutoffs": [
+    3.576086853792644,
+    4.694984254239893,
+    5.554455618210178,
+    5.950522660741293,
+    7.57595632793733
+  ],
+  "oof_qwk": 0.41443039553327043,
+  "fold_qwk": [
+    0.4078068145840611,
+    0.42196152765581185,
+    0.41753739146599333,
+    0.42083114204585803,
+    0.4037202893558388
+  ],
+  "fold_n": [
+    3000,
+    3000,
+    3000,
+    3000,
+    3000
+  ],
+  "n_folds": 5,
+  "n_train": 15000,
+  "n_val": 15000,
+  "features": [
+    "fixed acidity",
+    "volatile acidity",
+    "citric acid",
+    "residual sugar",
+    "chlorides",
+    "free sulfur dioxide",
+    "total sulfur dioxide",
+    "density",
+    "pH",
+    "sulphates",
+    "alcohol"
+  ],
+  "dataset": "data/train.csv",
+  "git_commit": "e8e7dd20c4ba8a303d0729bcc825a3d4358b09da",
+  "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
+  "runtime_seconds": 10.683,
+  "midpoint_oof_qwk": 0.32212483741140496,
+  "nested_oof_qwk": 0.41443039553327043,
+  "full_oof_nm_oof_qwk": 0.415569572669086,
+  "full_oof_nm_cutoffs": [
+    3.576086853792644,
+    4.694984254239893,
+    5.554455618210178,
+    5.950522660741293,
+    7.57595632793733
+  ],
+  "full_oof_nm_clean": true,
+  "nested_cutoffs_by_fit_fold": {
+    "0": [
+      3.538625124262719,
+      4.625306526514164,
+      5.527278567183162,
+      5.950329009392005,
+      7.6526075719799564
+    ],
+    "1": [
+      3.573066011759037,
+      4.681050280027015,
+      5.550833197083687,
+      5.93199098593757,
+      7.688864851237287
+    ],
+    "2": [
+      3.572695769531287,
+      4.818551276721255,
+      5.550840906871924,
+      5.950471880756371,
+      7.6646409834460965
+    ],
+    "3": [
+      3.574511346310121,
+      4.7414170387125845,
+      5.555187630723948,
+      5.95017325149232,
+      7.61427356626359
+    ],
+    "4": [
+      3.550959728389188,
+      4.682600402617133,
+      5.547263345147028,
+      5.95868649055277,
+      7.636627235307953
+    ]
+  },
+  "nested_cutoff_problems": [],
+  "bootstrap_ci95": [
+    0.011979379447090063,
+    0.023867830669747053
+  ],
+  "notes": "LB-Push Part A tuned LGBMRegressor squared-error on the frozen 5-fold split (seed 42). HPO: nominal bounded random search with early stopping (fixed seed, 3 trials, 8s/family nominal ceiling checked at trial boundaries, so a trial can overrun it; selection objective = mean held-out-fold RMSE of the continuous score); final OOF regenerated with early stopping on an inner 10% stratified split of each training fold (held-out fold never used for fitting/ES). Continuous score -> nested-CV Nelder-Mead cutoffs (fold f's cutoffs fit on other folds' OOF only), scored with the frozen metric evaluate_out_of_fold(labels=[3,4,5,6,7,8], fold_ids). delta vs locked step5_final_lgbm_nm nested predictions: +0.018059 CI95 [+0.011979, +0.023868]. Selection-optimism caveat: HPO, family, cutoff and blend selection all read these same frozen folds, so this nested OOF QWK carries an unquantified selection-optimism margin; the bootstrap CI covers sampling noise only, not search multiplicity. Fractional midpoint-threshold cutoffs (np.digitize, pred >= cutoff -> upper class) are the chosen mapping, so the run_schema fractional-cutoff warning is expected and disclosed. Nested-regime caveat as in step3/4/5: fold f's cutoffs are fit on other folds' OOF whose models trained on fold f's rows (identical discipline to the locked incumbent). Known limitation: the narrow continuous score range (e.g. LGBM CORAL OOF 5.23-6.62) plus the fixed-midpoint cutoff grid confines the fixed midpoint decode to interior labels 5..7 on this train-like distribution; NM-fitted cutoffs adapt and can reach 4/8, while label 3 stays unreachable when the first fitted cutoff exceeds the minimum score.",
+  "timestamp_utc": "2026-12-20T11:24:52+00:00",
+  "fold_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ]
+}

@@ -1,0 +1,231 @@
+{
+  "run_id": "lb_push_best",
+  "model_family": "gbm-best-candidate",
+  "params": {
+    "selected_candidate": "lb_push_cutoffs",
+    "selected_family": "lgbm_coral",
+    "beats_locked_bar": true,
+    "locked_bar": 0.39637111984318707,
+    "locked_run": "step5_final_lgbm_nm",
+    "submission_source": "lb_push_cutoffs",
+    "submission_desc": "full-train refit of lgbm_coral, cutoffs regime quantiles_nm tail_restricted=False",
+    "bytes_identical_to_locked_submission": false,
+    "cutoff_mode": "quantiles_nm",
+    "tail_restricted": false,
+    "full_oof_regime": "quantiles_nm",
+    "threads": 8,
+    "es_iteration_floor": 20,
+    "candidates_ranked": [
+      {
+        "name": "lb_push_cutoffs",
+        "family": "lgbm_coral",
+        "nested_oof_qwk": 0.41813268018636984,
+        "delta_vs_locked": 0.021761560343182773,
+        "bootstrap_ci95": [
+          0.015299976735697135,
+          0.028016166425368673
+        ]
+      },
+      {
+        "name": "lb_push_blend_slsqp_simplex",
+        "family": "blend_slsqp_simplex",
+        "nested_oof_qwk": 0.4180076590460292,
+        "delta_vs_locked": 0.021636539202842142,
+        "bootstrap_ci95": [
+          0.01606078099665998,
+          0.027121290087389338
+        ]
+      },
+      {
+        "name": "lb_push_blend_equal",
+        "family": "blend_equal",
+        "nested_oof_qwk": 0.41735503356195547,
+        "delta_vs_locked": 0.0209839137187684,
+        "bootstrap_ci95": [
+          0.015230452471663347,
+          0.02657311069029031
+        ]
+      },
+      {
+        "name": "lb_push_lgbm_coral",
+        "family": "lgbm_coral",
+        "nested_oof_qwk": 0.4165499926227981,
+        "delta_vs_locked": 0.020178872779611057,
+        "bootstrap_ci95": [
+          0.014373405991995483,
+          0.025823871121030358
+        ]
+      },
+      {
+        "name": "lb_push_xgb_coral",
+        "family": "xgb_coral",
+        "nested_oof_qwk": 0.41646818341079084,
+        "delta_vs_locked": 0.020097063567603768,
+        "bootstrap_ci95": [
+          0.014370903486956636,
+          0.025776605959060696
+        ]
+      },
+      {
+        "name": "lb_push_blend_ridge",
+        "family": "blend_ridge",
+        "nested_oof_qwk": 0.41584799294938823,
+        "delta_vs_locked": 0.019476873106201165,
+        "bootstrap_ci95": [
+          0.01352522705602928,
+          0.025130469865885532
+        ]
+      },
+      {
+        "name": "lb_push_cat_reg",
+        "family": "cat_reg",
+        "nested_oof_qwk": 0.41509190726888334,
+        "delta_vs_locked": 0.018720787425696273,
+        "bootstrap_ci95": [
+          0.01266835304484657,
+          0.02441300624504055
+        ]
+      },
+      {
+        "name": "lb_push_lgbm_reg",
+        "family": "lgbm_reg",
+        "nested_oof_qwk": 0.41443039553327043,
+        "delta_vs_locked": 0.018059275690083365,
+        "bootstrap_ci95": [
+          0.011979379447090063,
+          0.023867830669747053
+        ]
+      },
+      {
+        "name": "lb_push_xgb_mc",
+        "family": "xgb_mc",
+        "nested_oof_qwk": 0.41368913712437505,
+        "delta_vs_locked": 0.01731801728118798,
+        "bootstrap_ci95": [
+          0.011244227994443277,
+          0.023142467251083564
+        ]
+      }
+    ],
+    "submission_census": {
+      "5": 5371,
+      "6": 2420,
+      "7": 1894,
+      "8": 315
+    }
+  },
+  "seed": 42,
+  "labels": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "cutoffs": [
+    3.2165186036877147,
+    5.236473987877352,
+    5.599939064203311,
+    5.946038821085437,
+    6.347210996206327
+  ],
+  "oof_qwk": 0.41813268018636984,
+  "fold_qwk": [
+    0.4106428417771052,
+    0.41883303330934063,
+    0.4229687393148137,
+    0.4312393237684513,
+    0.4075843967222901
+  ],
+  "fold_n": [
+    3000,
+    3000,
+    3000,
+    3000,
+    3000
+  ],
+  "n_folds": 5,
+  "n_train": 15000,
+  "n_val": 15000,
+  "features": [
+    "fixed acidity",
+    "volatile acidity",
+    "citric acid",
+    "residual sugar",
+    "chlorides",
+    "free sulfur dioxide",
+    "total sulfur dioxide",
+    "density",
+    "pH",
+    "sulphates",
+    "alcohol"
+  ],
+  "dataset": "data/train.csv",
+  "git_commit": "e8e7dd20c4ba8a303d0729bcc825a3d4358b09da",
+  "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
+  "runtime_seconds": 27.154,
+  "nested_oof_qwk": 0.41813268018636984,
+  "midpoint_oof_qwk": 0.3125728039637026,
+  "full_oof_nm_oof_qwk": 0.42221743787030996,
+  "full_oof_nm_cutoffs": [
+    3.2165186036877147,
+    5.236473987877352,
+    5.599939064203311,
+    5.946038821085437,
+    6.347210996206327
+  ],
+  "full_oof_nm_clean": true,
+  "nested_cutoffs_by_fit_fold": {
+    "0": [
+      3.3934983212711565,
+      4.602815850604719,
+      5.60057957132522,
+      5.946063969988245,
+      6.3498988504866105
+    ],
+    "1": [
+      5.159098375952833,
+      5.2464973232588505,
+      5.638391767558283,
+      5.94518566785366,
+      6.362463564280218
+    ],
+    "2": [
+      5.140081773574924,
+      5.242462761031446,
+      5.59886176409189,
+      5.943871304981724,
+      6.373399103377379
+    ],
+    "3": [
+      3.5108886368730334,
+      4.505057426107135,
+      5.596926462810207,
+      5.946710388771662,
+      6.34637885937219
+    ],
+    "4": [
+      3.307106883715936,
+      4.6537922485632395,
+      5.5999954719568406,
+      5.944062821734207,
+      6.338631668022533
+    ]
+  },
+  "nested_cutoff_problems": [],
+  "validation_passed": true,
+  "notes": "LB-Push Part A best-candidate selection: all tuned model, cutoff ablation and nested-CV blend candidates were ranked by nested OOF QWK (frozen metric evaluate_out_of_fold, labels [3,4,5,6,7,8], fold_ids); acceptance bar = locked step5_final_lgbm_nm nested OOF QWK 0.396371. Selected: full-train refit of lgbm_coral, cutoffs regime quantiles_nm tail_restricted=False. Wrote the winning candidate submission. Submission label census {5: 5371, 6: 2420, 7: 1894, 8: 315}; bytes identical to runs/step5_final_lgbm_nm/submission.csv: False. Selection-optimism caveat: HPO, family, cutoff-regime and blend selection all read the same frozen-fold OOF, and the winner (top cluster 0.418133 / 0.418008 / 0.417355 / 0.416550 is a near-tie) was picked by that same score, so the reported nested QWK carries an unquantified selection-optimism margin; the paired-bootstrap CI covers sampling noise only, not search multiplicity (direction vs locked is robust: all top candidates >= +0.0173). Tail-label note: train census includes 3,4,8, but the submission never predicts label 3 (first full-OOF cutoff exceeds the minimum score) or label 4, so it concentrates in 5..8; fixed-midpoint decoding is confined to 5..7. Early-stopping floor: full-train refits use max(20, inner-ES best_iteration) (raw CORAL head iterations 1/12 floored to 20). Fractional midpoint-threshold cutoffs (np.digitize, pred >= cutoff -> upper class) are the chosen mapping, so the run_schema fractional-cutoff warning is expected and disclosed. Submission gated with validate_submission.py before this record was written.",
+  "bootstrap_ci95": [
+    0.015299976735697135,
+    0.028016166425368673
+  ],
+  "timestamp_utc": "2026-12-20T11:28:12+00:00",
+  "fold_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ]
+}

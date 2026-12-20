@@ -1,0 +1,174 @@
+{
+  "run_id": "lb_push_blend_slsqp_simplex",
+  "model_family": "ensemble",
+  "params": {
+    "mean_weights": [
+      0.3139319888437349,
+      0.17422380030289966,
+      6.312736358229446e-05,
+      0.18074469055858092,
+      0.33103639293120224
+    ],
+    "weights_by_fold": [
+      [
+        0.38197728186340013,
+        0.12093256354443184,
+        3.469446951953614e-18,
+        0.13553128383393978,
+        0.3615588707582283
+      ],
+      [
+        0.289865685247668,
+        0.17655262177414766,
+        0.00031563681791144105,
+        0.20883640515720353,
+        0.32442965100306936
+      ],
+      [
+        0.28144972839122157,
+        0.19442699836073593,
+        0.0,
+        0.19192503437659394,
+        0.3321982388714486
+      ],
+      [
+        0.3007039645676507,
+        0.20732938433638046,
+        2.7755575615628914e-17,
+        0.1876008744527931,
+        0.30436577664317577
+      ],
+      [
+        0.3156632841487342,
+        0.1718774334988023,
+        0.0,
+        0.17982985497237428,
+        0.3326294273800893
+      ]
+    ],
+    "members": [
+      "cat_reg",
+      "lgbm_coral",
+      "lgbm_reg",
+      "xgb_coral",
+      "xgb_mc"
+    ],
+    "weight_fitter": "slsqp_simplex",
+    "threshold_optimizer": "Nelder-Mead from fixed midpoint (nested OOF, fold f fit on other folds)",
+    "full_oof_regime": "midpoint_nm",
+    "threads": 8
+  },
+  "seed": 42,
+  "labels": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "cutoffs": [
+    3.5602214618139314,
+    4.7981344078398225,
+    5.634277502830839,
+    6.004090187859005,
+    7.504802729286686
+  ],
+  "oof_qwk": 0.4180076590460292,
+  "fold_qwk": [
+    0.41141063346692475,
+    0.42709156965202333,
+    0.4208403202887717,
+    0.4259911219960202,
+    0.4045736988259877
+  ],
+  "fold_n": [
+    3000,
+    3000,
+    3000,
+    3000,
+    3000
+  ],
+  "n_folds": 5,
+  "n_train": 15000,
+  "n_val": 15000,
+  "features": [
+    "fixed acidity",
+    "volatile acidity",
+    "citric acid",
+    "residual sugar",
+    "chlorides",
+    "free sulfur dioxide",
+    "total sulfur dioxide",
+    "density",
+    "pH",
+    "sulphates",
+    "alcohol"
+  ],
+  "dataset": "data/train.csv",
+  "git_commit": "e8e7dd20c4ba8a303d0729bcc825a3d4358b09da",
+  "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
+  "runtime_seconds": 30.981,
+  "midpoint_oof_qwk": 0.3149227081266509,
+  "nested_oof_qwk": 0.4180076590460292,
+  "full_oof_nm_oof_qwk": 0.41915843207319126,
+  "full_oof_nm_cutoffs": [
+    3.5602214618139314,
+    4.7981344078398225,
+    5.634277502830839,
+    6.004090187859005,
+    7.504802729286686
+  ],
+  "full_oof_nm_clean": true,
+  "nested_cutoffs_by_fit_fold": {
+    "0": [
+      3.591606661015293,
+      4.775273858723235,
+      5.633424061563348,
+      6.004458247877787,
+      7.490227761375544
+    ],
+    "1": [
+      3.5573437691014242,
+      4.796633934132939,
+      5.650205305805265,
+      6.007658835391345,
+      7.494928640015938
+    ],
+    "2": [
+      3.574944204770371,
+      4.774236055215228,
+      5.633900120206515,
+      6.004101226927464,
+      7.522932306157276
+    ],
+    "3": [
+      3.5487592634098144,
+      4.734825925129071,
+      5.629902356404247,
+      6.003893464688943,
+      7.548824945510117
+    ],
+    "4": [
+      3.5850326625958564,
+      4.770465572373903,
+      5.6456818815276835,
+      6.008813230300358,
+      7.506528323764566
+    ]
+  },
+  "nested_cutoff_problems": [],
+  "bootstrap_ci95": [
+    0.01606078099665998,
+    0.027121290087389338
+  ],
+  "notes": "LB-Push Part A nested-CV continuous blend (slsqp_simplex) of tuned model OOF score tables ['cat_reg', 'lgbm_coral', 'lgbm_reg', 'xgb_coral', 'xgb_mc']. Blend weights are fit on the training folds only inside each outer fold (zero threshold/weight leakage into the held-out fold); the OOF blend column for fold f is the held-out fold's blend prediction from weights fit on the other four folds. Ridge has an intercept; the SLSQP simplex uses non-negative weights summing to one via the mandated fit_simplex_blend_weights helper; equal is the unweighted mean. Decoded with nested-CV Nelder-Mead cutoffs (fold f's cutoffs fit on other folds' OOF only) and scored with the frozen metric evaluate_out_of_fold(labels=[3,4,5,6,7,8], fold_ids). delta vs locked step5_final_lgbm_nm nested predictions: +0.021637 CI95 [+0.016061, +0.027121]. Selection-optimism caveat: HPO, family, cutoff-regime and blend selection all read these same frozen folds; the reported nested OOF QWK carries an unquantified selection-optimism margin and the bootstrap CI covers sampling noise only. The SLSQP simplex solution is near-degenerate (mean member weights ~6.3e-5 for the smallest member and per-fold entries down to ~3.5e-18), so it is effectively a subset blend. Fractional midpoint-threshold cutoffs (np.digitize, pred >= cutoff -> upper class) are the chosen mapping, so the run_schema fractional-cutoff warning is expected and disclosed. Nested-regime caveat as in step3/4/5.",
+  "timestamp_utc": "2026-12-20T11:27:29+00:00",
+  "fold_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ]
+}

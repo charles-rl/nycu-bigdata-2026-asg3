@@ -1,0 +1,209 @@
+{
+  "run_id": "lb_push_hpo",
+  "model_family": "bounded-hpo-selection",
+  "params": {
+    "objective": "mean held-out-fold RMSE with early stopping on an inner 10% stratified split of each training fold (selection only)",
+    "seed_schedule": "SEED=42, family rng seeds 42..46",
+    "params_by_family": {
+      "cat_reg": {
+        "iterations": 1693,
+        "depth": 6,
+        "l2_leaf_reg": 5.961345257012198,
+        "rsm": 0.9821258316884951,
+        "learning_rate": 0.09135213353464341
+      },
+      "lgbm_coral": {
+        "n_estimators": 2098,
+        "learning_rate": 0.06758040034726942,
+        "num_leaves": 28,
+        "min_child_samples": 46,
+        "feature_fraction": 0.868510575921919,
+        "bagging_fraction": 0.850987131941435,
+        "bagging_freq": 1,
+        "lambda_l1": 2.520247067199524,
+        "lambda_l2": 7.241634885127678
+      },
+      "lgbm_reg": {
+        "n_estimators": 2461,
+        "learning_rate": 0.05104801115602926,
+        "num_leaves": 26,
+        "min_child_samples": 82,
+        "feature_fraction": 0.9310524687970329,
+        "bagging_fraction": 0.8526657596488258,
+        "bagging_freq": 1,
+        "lambda_l1": 2.2742632202561213,
+        "lambda_l2": 3.545259681298684,
+        "min_gain_to_split": 0.19413960487898066
+      },
+      "xgb_coral": {
+        "n_estimators": 1304,
+        "learning_rate": 0.026178143456939456,
+        "max_depth": 6,
+        "min_child_weight": 3.4531278032677397,
+        "subsample": 0.8487401928984533,
+        "colsample_bytree": 0.9736113633157457,
+        "reg_lambda": 1.3069944759183771,
+        "reg_alpha": 1.8876893001838866
+      },
+      "xgb_mc": {
+        "n_estimators": 1934,
+        "learning_rate": 0.04064904598182184,
+        "max_depth": 3,
+        "min_child_weight": 4.65193655039018,
+        "subsample": 0.9876735792577688,
+        "colsample_bytree": 0.6649268499142267,
+        "reg_lambda": 8.64428989878933,
+        "reg_alpha": 0.48913581321319644
+      }
+    },
+    "meta_by_family": {
+      "cat_reg": {
+        "best_objective": 0.7334320933171263,
+        "n_trials": 3,
+        "budget_seconds": 8.0,
+        "runtime_seconds": 9.134,
+        "oof_runtime_seconds": 1.603
+      },
+      "lgbm_coral": {
+        "best_objective": 0.7335367524991909,
+        "n_trials": 2,
+        "budget_seconds": 8.0,
+        "runtime_seconds": 20.029,
+        "oof_runtime_seconds": 5.643
+      },
+      "lgbm_reg": {
+        "best_objective": 0.7349447114327539,
+        "n_trials": 3,
+        "budget_seconds": 8.0,
+        "runtime_seconds": 10.683,
+        "oof_runtime_seconds": 1.605
+      },
+      "xgb_coral": {
+        "best_objective": 0.7335721571817839,
+        "n_trials": 1,
+        "budget_seconds": 8.0,
+        "runtime_seconds": 18.779,
+        "oof_runtime_seconds": 9.413
+      },
+      "xgb_mc": {
+        "best_objective": 0.7327870404384116,
+        "n_trials": 2,
+        "budget_seconds": 8.0,
+        "runtime_seconds": 17.8,
+        "oof_runtime_seconds": 6.507
+      }
+    },
+    "trials_by_family": {
+      "cat_reg": 3,
+      "lgbm_coral": 2,
+      "lgbm_reg": 3,
+      "xgb_coral": 1,
+      "xgb_mc": 2
+    },
+    "selected_family_for_record": "lgbm_coral",
+    "threshold_optimizer": "Nelder-Mead from fixed midpoint (nested OOF)",
+    "hpo_trials_file": "runs/lb_push_hpo/hpo_trials.json",
+    "score_tables": "runs/lb_push_hpo/scores/<family>.npy",
+    "threads": 8,
+    "budget_seconds": 8.0
+  },
+  "seed": 42,
+  "labels": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "cutoffs": [
+    3.5,
+    4.5,
+    5.5,
+    6.5,
+    7.5
+  ],
+  "oof_qwk": 0.4165499926227981,
+  "fold_qwk": [
+    0.40974926023983804,
+    0.4239771647010384,
+    0.41739584438213073,
+    0.42643878332074736,
+    0.404971655542137
+  ],
+  "fold_n": [
+    3000,
+    3000,
+    3000,
+    3000,
+    3000
+  ],
+  "n_folds": 5,
+  "n_train": 15000,
+  "n_val": 15000,
+  "features": [
+    "fixed acidity",
+    "volatile acidity",
+    "citric acid",
+    "residual sugar",
+    "chlorides",
+    "free sulfur dioxide",
+    "total sulfur dioxide",
+    "density",
+    "pH",
+    "sulphates",
+    "alcohol"
+  ],
+  "dataset": "data/train.csv",
+  "git_commit": "e8e7dd20c4ba8a303d0729bcc825a3d4358b09da",
+  "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
+  "runtime_seconds": 76.425,
+  "nested_oof_qwk": 0.4165499926227981,
+  "nested_cutoffs_by_fit_fold": {
+    "0": [
+      3.5814883280520267,
+      4.736449815920956,
+      5.6237596706266,
+      5.946858735490585,
+      7.580664215177942
+    ],
+    "1": [
+      3.623204496221001,
+      4.813326325241864,
+      5.627018587599473,
+      5.944798426476654,
+      7.430230502560516
+    ],
+    "2": [
+      3.551025336837408,
+      4.668904104978685,
+      5.589046002887645,
+      5.945986918004182,
+      7.781077492068709
+    ],
+    "3": [
+      3.597087469886567,
+      4.6856088164295056,
+      5.597089167892323,
+      5.946816161960027,
+      7.626254061646388
+    ],
+    "4": [
+      3.611480374327532,
+      4.763891172769059,
+      5.59863500137412,
+      5.946666022131463,
+      7.496943283704515
+    ]
+  },
+  "nested_cutoff_problems": [],
+  "notes": "LB-Push Part A bounded HPO selection record (5 families: lgbm_reg, cat_reg, xgb_mc softprob EV, lgbm_coral/xgb_coral cumulative ordinal heads). Nominal random search with fixed seeds; the wall-clock ceiling is checked at trial boundaries, so a running trial can overrun it (see per-family runtime_seconds in params). Each trial minimises mean held-out-fold RMSE of the continuous score with early stopping on an inner 10% split of each training fold (no held-out rows used for fitting/ES; held-out fold read only for selection). This record's QWK fields are the selected family (lgbm_coral) under nested-CV midpoint-start Nelder-Mead cutoffs on the frozen 5-fold split; they are NOT an independent model. Selection-optimism caveat: HPO, family, cutoff and blend selection all read these same frozen folds, so the reported nested OOF QWK carries an unquantified selection-optimism margin and the bootstrap CI covers sampling noise only. Fractional midpoint-threshold cutoffs (np.digitize, pred >= cutoff -> upper class) are the chosen mapping, so the run_schema fractional-cutoff warning is expected and disclosed.",
+  "timestamp_utc": "2026-12-20T11:24:36+00:00",
+  "fold_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "run_id": "lb_push_diag",
+  "model_family": "diagnostics-baseline-shallow-lgbm",
+  "params": {
+    "purpose": "pre-HPO signal check reference baseline",
+    "internal_split": "seed-42 shuffled np.arange(n)%5 on train only (not the frozen 5-fold split)",
+    "lgbm": {
+      "n_estimators": 160,
+      "learning_rate": 0.08,
+      "num_leaves": 31,
+      "random_state": 42,
+      "deterministic": true,
+      "n_jobs": 8
+    },
+    "decode": "fixed midpoint cutoffs (fractional np.digitize)",
+    "grouped_sulfur_permutation_repeats": 5,
+    "diagnostics_file": "runs/lb_push_diag/diagnostics.json",
+    "threads": 8
+  },
+  "seed": 42,
+  "labels": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "cutoffs": [
+    3.5,
+    4.5,
+    5.5,
+    6.5,
+    7.5
+  ],
+  "oof_qwk": 0.3152959026343698,
+  "fold_qwk": [
+    0.3096594434177822,
+    0.30302476873566264,
+    0.3131678968822299,
+    0.32234677984776794,
+    0.32837766741900076
+  ],
+  "fold_n": [
+    3000,
+    3000,
+    3000,
+    3000,
+    3000
+  ],
+  "n_folds": 5,
+  "n_train": 15000,
+  "n_val": 15000,
+  "features": [
+    "fixed acidity",
+    "volatile acidity",
+    "citric acid",
+    "residual sugar",
+    "chlorides",
+    "free sulfur dioxide",
+    "total sulfur dioxide",
+    "density",
+    "pH",
+    "sulphates",
+    "alcohol"
+  ],
+  "dataset": "data/train.csv",
+  "git_commit": "e8e7dd20c4ba8a303d0729bcc825a3d4358b09da",
+  "runtime_seconds": 10.829,
+  "notes": "LB-Push Part A pre-HPO diagnostics record for runs/lb_push_diag/diagnostics.json (Spearman + 5-quantile-bin mean quality for the 11 features, alcohol/density value census, grouped free+total SO2 permutation check with 5 repeats). All diagnostics use data/train.csv only. The QWK fields here are a diagnostic reference baseline: a shallow fixed LGBMRegressor (160 trees, lr 0.08, num_leaves 31, seed 42, deterministic, 8 threads) evaluated on a seed-42 shuffled internal 5-fold split of train (np.arange(n)%5; NOT the frozen split) and decoded with fixed midpoint cutoffs [np.float64(3.5), np.float64(4.5), np.float64(5.5), np.float64(6.5), np.float64(7.5)] (pooled OOF QWK 0.315296). Fractional midpoint-threshold cutoffs (np.digitize, pred >= cutoff -> upper class) are the chosen mapping for this baseline, so the run_schema fractional-cutoff warning is expected and disclosed. Grouped-permutation RMSE delta +0.00136.",
+  "timestamp_utc": "2026-12-20T11:24:34+00:00",
+  "fold_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ]
+}
