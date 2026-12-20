@@ -251,11 +251,15 @@ def fit_gate_oof(X: np.ndarray, yb: np.ndarray, fold_ids: np.ndarray,
         cal = CalibratedClassifierCV(estimator=base, **cal_kwargs)
         cal.fit(X[~ho], yb[~ho])
         p_lgbm[ho] = cal.predict_proba(X[ho])[:, 1]
+        # early_stopping=True and class_weight are valid at runtime in sklearn
+        # 1.10 (validated by its own parameter constraints) but the stubs type
+        # early_stopping as str; pass the bool via a kwargs dict.
+        h_kwargs: dict[str, Any] = {"class_weight": "balanced", "early_stopping": True}
         h = HistGradientBoostingClassifier(
             learning_rate=0.06, max_iter=400, max_leaf_nodes=31,
-            min_samples_leaf=40, l2_regularization=1.0, class_weight="balanced",
-            early_stopping="on", validation_fraction=0.1, n_iter_no_change=40,
-            random_state=SEED)
+            min_samples_leaf=40, l2_regularization=1.0,
+            validation_fraction=0.1, n_iter_no_change=40,
+            random_state=SEED, **h_kwargs)
         h.fit(X[~ho], yb[~ho])
         p_hgbc[ho] = h.predict_proba(X[ho])[:, 1]
     if not (np.all(np.isfinite(p_lgbm)) and np.all(np.isfinite(p_hgbc))):
