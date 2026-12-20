@@ -1,0 +1,134 @@
+{
+  "run_id": "step5_final_lgbm_nm",
+  "model_family": "gbm",
+  "params": {
+    "model": "LGBMRegressor",
+    "random_state": 42,
+    "n_jobs": 1,
+    "deterministic": true,
+    "force_row_wise": true,
+    "threshold_optimizer": "Nelder-Mead (nested OOF, honest)",
+    "reproduction_of": "step4_lgbm_nm",
+    "reproduction_checks": {
+      "nested_oof_qwk": true,
+      "fold_qwk": true,
+      "nested_cutoffs_by_fit_fold": true,
+      "full_oof_nm_cutoffs": true,
+      "seed": true,
+      "split_sha256": true,
+      "submission_vs_step4_best": true
+    },
+    "submission_refit": "full train.csv",
+    "submission_cutoffs": "full-OOF Nelder-Mead (train OOF only)"
+  },
+  "seed": 42,
+  "labels": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "cutoffs": [
+    3.6116153393169967,
+    4.696469540297875,
+    5.5986967482200996,
+    5.977896446041374,
+    7.481839838480351
+  ],
+  "oof_qwk": 0.39637111984318707,
+  "fold_qwk": [
+    0.3942288445398071,
+    0.3943559234132623,
+    0.4049612336684323,
+    0.40876104382393086,
+    0.3797914303436979
+  ],
+  "fold_n": [
+    3000,
+    3000,
+    3000,
+    3000,
+    3000
+  ],
+  "n_folds": 5,
+  "n_train": 15000,
+  "n_val": 15000,
+  "features": [
+    "fixed acidity",
+    "volatile acidity",
+    "citric acid",
+    "residual sugar",
+    "chlorides",
+    "free sulfur dioxide",
+    "total sulfur dioxide",
+    "density",
+    "pH",
+    "sulphates",
+    "alcohol"
+  ],
+  "dataset": "data/train.csv",
+  "git_commit": "1804719fd25f70c8a9abf7b94668f0182fb139ff",
+  "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
+  "runtime_seconds": 41.177,
+  "midpoint_oof_qwk": 0.3222859610354213,
+  "nested_oof_qwk": 0.39637111984318707,
+  "full_oof_nm_oof_qwk": 0.3993945665352673,
+  "full_oof_nm_cutoffs": [
+    3.6116153393169967,
+    4.696469540297875,
+    5.5986967482200996,
+    5.977896446041374,
+    7.481839838480351
+  ],
+  "full_oof_nm_clean": true,
+  "nested_cutoffs_by_fit_fold": {
+    "0": [
+      3.5480364398885613,
+      4.699500028135043,
+      5.598522868007024,
+      5.986280891364819,
+      7.453424250240821
+    ],
+    "1": [
+      3.6276520731146142,
+      4.712679214092692,
+      5.6154248813418555,
+      5.966117006678964,
+      7.500016943132744
+    ],
+    "2": [
+      3.6031842246463226,
+      4.63473213781279,
+      5.578969533827705,
+      5.977736599021933,
+      7.576557563054017
+    ],
+    "3": [
+      3.5860413783498966,
+      4.659511910135166,
+      5.5988733245801665,
+      5.986181287236734,
+      7.52604572803795
+    ],
+    "4": [
+      3.6000633930950254,
+      4.69030531028841,
+      5.599475263275554,
+      5.974486685175158,
+      7.502448403363745
+    ]
+  },
+  "nested_cutoff_problems": [],
+  "validation_passed": true,
+  "notes": "Step-5 LOCK of the final model: clean reproduction of the accepted step-4 winner step4_lgbm_nm (LightGBM regressor, raw 11 features, seed 42, frozen 5-fold split, honest nested-OOF Nelder-Mead cutoffs) using the step-4/step-3 code path imported verbatim. Reproduction checks vs runs/step4_lgbm_nm/metrics.json: nested_oof_qwk: match (recomputed 0.396371119843 vs recorded 0.396371119843 (|d|=0.000e+00)); fold_qwk: match (max |fold delta| 0.000e+00 across 5 folds); nested_cutoffs_by_fit_fold: match (max |cutoff delta| 0.000e+00); full_oof_nm_cutoffs: match (max |cutoff delta| 0.000e+00); seed: match (repro seed 42 vs recorded 42); split_sha256: match (split sha 08a2a86d7d87... vs recorded 08a2a86d7d87...); submission_vs_step4_best: match (/home/charles/nycu-bigdata-2026-asg3/runs/step4_best/submission.csv). Submission: full-train LightGBM refit mapped through the full-OOF NM cutoffs (fit on train OOF only; test never seen by the optimizer), int64 labels, gated by validate_submission.py. Submission label census {5: 5431, 6: 2461, 7: 2108}; train label census {3: 87, 4: 459, 5: 6307, 6: 6059, 7: 1884, 8: 204}. Optional conservative equal-weight multi-family blend (LightGBM reg + CatBoost reg + XGBoost multiclass EV + XGBoost CORAL OOF scores, no fitted weights) nested OOF 0.398378 vs 0.396371; paired bootstrap delta +0.002007 CI95 [-0.003421, +0.007776] -> rejected; final model stays lgbm. Fractional midpoint-threshold cutoffs (np.digitize, pred >= cutoff -> upper class) are the chosen mapping, so the run_schema fractional-cutoff warning is expected and disclosed. Nested-regime caveat (same as step3/step4): fold f's cutoffs are fit on other folds' OOF predictions whose models trained on fold f's rows, so the headline is honest for threshold visibility but mildly optimistic vs a fully nested design.",
+  "timestamp_utc": "2026-12-20T07:23:23+00:00",
+  "fold_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ]
+}
