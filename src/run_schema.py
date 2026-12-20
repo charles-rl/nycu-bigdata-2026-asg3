@@ -138,6 +138,15 @@ OPTIONAL_KEYS: dict[str, tuple[type, ...]] = {
     "validation_passed": (bool,),
     "split_sha256": (str,),
     "fold_ids": (list,),
+    # Diagnostics written by scripts/run_step3_winner_baseline.py (see its notes
+    # field); registered so `--strict` validation stays usable.
+    "midpoint_oof_qwk": (int, float),
+    "nested_oof_qwk": (int, float),
+    "full_oof_nm_oof_qwk": (int, float),
+    "full_oof_nm_cutoffs": (list,),
+    "full_oof_nm_clean": (bool,),
+    "nested_cutoffs_by_fit_fold": (dict,),
+    "assignment_baseline_qwk": (dict,),
 }
 
 # Optional integer keys checked via numbers.Integral (so np.int64 passes and

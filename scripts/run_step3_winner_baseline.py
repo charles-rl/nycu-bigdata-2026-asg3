@@ -166,7 +166,6 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Step-3 winner-path XGBoost baseline on the frozen folds "
                     "(writes runs/step3_xgb_nm/metrics.json + submission.csv)")
-    parser.add_argument("--data-dir", type=Path, default=DATA_DIR)
     parser.add_argument("--runs-dir", type=Path, default=RUNS_DIR)
     parser.add_argument("--overwrite", action="store_true",
                         help="replace an existing step3 metrics.json (provenance flag)")
@@ -177,13 +176,15 @@ def main(argv: list[str] | None = None) -> int:
     run_schema = load_src_module("run_schema")
     metrics_qwk = load_src_module("metrics_qwk")
 
-    preflight = verify_mod.verify(data_dir=args.data_dir)
+    # No --data-dir knob: the pipeline is hard-bound to the frozen repo assets
+    # (freeze.load_frozen_folds and the validator defaults both read repo data/).
+    preflight = verify_mod.verify(data_dir=DATA_DIR)
     if not preflight.ok:
         print("preflight FAILED:", list(preflight.failures), file=sys.stderr)
         return 1
 
-    train = pd.read_csv(args.data_dir / "train.csv")
-    test = pd.read_csv(args.data_dir / "test.csv")
+    train = pd.read_csv(DATA_DIR / "train.csv")
+    test = pd.read_csv(DATA_DIR / "test.csv")
     if list(train.columns) != verify_mod.EXPECTED_CSVS["train.csv"]:
         print("train.csv header does not match EXPECTED_CSVS", file=sys.stderr)
         return 1
@@ -226,7 +227,7 @@ def main(argv: list[str] | None = None) -> int:
         held_out = fold_ids == fold
         raw_cuts = fit_cutoffs_nelder_mead(y[~held_out], oof[~held_out])
         cuts, ok, why = sanitize_cutoffs(raw_cuts)
-        nested_cutoffs[fold] = [round(c, 6) for c in cuts]
+        nested_cutoffs[fold] = [float(c) for c in cuts]
         if not ok:
             print(f"warning: fold {fold} NM cutoffs illegal ({why}); "
                   "midpoint fallback used", file=sys.stderr)
@@ -259,6 +260,14 @@ def main(argv: list[str] | None = None) -> int:
     # --- candidate submission: refit on full train, map through full-OOF NM cuts
     run_dir = args.runs_dir / "step3_xgb_nm"
     run_dir.mkdir(parents=True, exist_ok=True)
+    # Fail fast BEFORE writing anything: write_metrics guards metrics.json, but
+    # without this check a no-overwrite rerun would still replace submission.csv
+    # and leave it inconsistent with the stale metrics.json.
+    metrics_path = run_dir / "metrics.json"
+    if metrics_path.exists() and not args.overwrite:
+        print(f"refusing to touch existing {metrics_path}; pass --overwrite to "
+              "regenerate the whole artifact pair", file=sys.stderr)
+        return 1
     full_model = make_model()
     full_model.fit(X, y)
     test_pred = np.asarray(full_model.predict(X_test), dtype=np.float64)
@@ -292,7 +301,23 @@ def main(argv: list[str] | None = None) -> int:
         "Expected test QWK for submission.csv is nearer the nested estimate than "
         "the full-OOF diagnostic. Optimizer output is sorted and legality-checked "
         "(strictly increasing inside the label span; midpoint fallback otherwise) "
-        "because scipy's Nelder-Mead returns unsorted/outrange candidates unchecked."
+        "because scipy's Nelder-Mead returns unsorted/outrange candidates unchecked. "
+        "Recorded cutoffs are full-precision, so re-applying them to the OOF/test "
+        "predictions reproduces these artifacts exactly. Comparison caveats: "
+        "assignment_baseline_qwk are Kaggle TEST-set leaderboard scores, a cross-set "
+        "comparison against this OOF estimate; step2_hgb_nmthr's oof_qwk 0.4107 is "
+        "an optimistic full-OOF NM re-threshold per its own record, so the "
+        "like-for-like comparison is this nested 0.3401 vs step2_hgb's fixed-cutoff "
+        "0.3313. Nested-regime caveat: the shared single OOF table (user-mandated) "
+        "means a fold's cutoffs are fit on other folds' OOF predictions whose models "
+        "did train on that fold's rows, so the headline is honest for threshold "
+        "visibility but stays mildly optimistic vs a fully nested design that refits "
+        "models per outer fold. Known limitation: submission.csv label census is "
+        "{4: 5, 5: 5536, 6: 2445, 7: 2014} — never 3 or 8 (train has 291 extreme "
+        "rows, 1.94%); squared-error XGBoost leaf values are convex combinations of "
+        "train targets so predictions stay inside [3, 8], and this default-parameter "
+        "model never crossed the extreme boundaries on test; if test carries "
+        "train-like extreme mass, QWK's quadratic weights penalize that."
     )
     record: dict[str, Any] = {
         "run_id": "step3_xgb_nm",
@@ -302,7 +327,7 @@ def main(argv: list[str] | None = None) -> int:
                    "threshold_optimizer": "Nelder-Mead (nested OOF, honest)"},
         "seed": SEED,
         "labels": labels_list,
-        "cutoffs": [round(c, 6) for c in full_cuts],
+        "cutoffs": [float(c) for c in full_cuts],
         "oof_qwk": nested_eval["qwk"],
         "fold_qwk": nested_eval["fold_qwk"],
         "fold_n": nested_eval["fold_n"],
@@ -317,7 +342,7 @@ def main(argv: list[str] | None = None) -> int:
         "midpoint_oof_qwk": mid_eval["qwk"],
         "nested_oof_qwk": nested_eval["qwk"],
         "full_oof_nm_oof_qwk": full_eval["qwk"],
-        "full_oof_nm_cutoffs": [round(c, 6) for c in full_cuts],
+        "full_oof_nm_cutoffs": [float(c) for c in full_cuts],
         "full_oof_nm_clean": full_ok,
         "nested_cutoffs_by_fit_fold": nested_cutoffs,
         "assignment_baseline_qwk": ASSIGNMENT_BASELINES,
