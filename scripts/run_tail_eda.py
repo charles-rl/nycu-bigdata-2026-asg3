@@ -13,7 +13,8 @@ Outputs (read-only inputs: data/train.csv, data/test.csv, frozen fold CSV):
 
 Hard-stop rule (mandate, recorded in report.md):
   STOP/close gating-network  if best OOF ROC-AUC < 0.62 (or PR-AUC < 2x base
-      rate) AND 3-vs-4 disagree in sign on top features.
+      rate) AND 3-vs-4 disagree in sign on the key features (alcohol, volatile
+      acidity, sulphates, density, total sulfur dioxide).
   CONTINUE (one final review loop) only if ROC-AUC >= 0.65 in ALL 5 folds with
       no severe train/test shift.
   Neither -> document as INCONCLUSIVE-STOP (no further modeling cycles).
@@ -147,6 +148,8 @@ def direction_table(X: np.ndarray, y: np.ndarray, feature_names: list[str]) -> l
 def psi(train_vals: np.ndarray, test_vals: np.ndarray, n_bins: int = 10) -> float:
     """Population stability index with quantile bins from the train part."""
     edges = np.unique(np.quantile(train_vals, np.linspace(0.0, 1.0, n_bins + 1)))
+    if len(edges) < 2:  # degenerate constant column: PSI undefined -> no shift
+        return 0.0
     edges[0], edges[-1] = -np.inf, np.inf
     a = np.histogram(train_vals, bins=edges)[0] / len(train_vals)
     b = np.histogram(test_vals, bins=edges)[0] / len(test_vals)
@@ -430,7 +433,11 @@ def main() -> int:
     for r in shift["per_feature"]:
         lines.append(f"| {r['feature']} | {r['oof_two_sample_auc']:.4f} "
                      f"| {r['psi']:.4f} | {r['ks_stat']:.4f} |")
-    lines += ["", "## Hard-stop verdict", "", f"**{verdict}** — {verdict_rule}", "",
+    lines += ["", "## Hard-stop verdict", "",
+              f"**{verdict}** — {verdict_rule}", "",
+              "> Report-citation note (AGENTS.md): this is a diagnostics-only run mandated to emit",
+              "> summary.json; any table quoted in the final report cites this run's",
+              "> runs/gating_tail_eda/summary.json as its direct source (no metrics.json by mandate).",
               f"- best model: {best_model} (ROC-AUC {best['oof_roc_auc']:.4f}, "
               f"PR-AUC {best['oof_pr_auc']:.4f} = "
               f"{best['oof_pr_auc'] / base_rate:.2f}x base rate)",
