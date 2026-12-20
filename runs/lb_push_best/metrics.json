@@ -162,9 +162,9 @@
     "alcohol"
   ],
   "dataset": "data/train.csv",
-  "git_commit": "e8e7dd20c4ba8a303d0729bcc825a3d4358b09da",
+  "git_commit": "f8297cd1cd78567864dc8b88c4a7af3ba690f09f",
   "split_sha256": "08a2a86d7d87fd16d0c20995739a8a57e5c26cbca97e0223131091bc64a0319c",
-  "runtime_seconds": 27.154,
+  "runtime_seconds": 27.256,
   "nested_oof_qwk": 0.41813268018636984,
   "midpoint_oof_qwk": 0.3125728039637026,
   "full_oof_nm_oof_qwk": 0.42221743787030996,
@@ -220,7 +220,7 @@
     0.015299976735697135,
     0.028016166425368673
   ],
-  "timestamp_utc": "2026-12-20T11:28:12+00:00",
+  "timestamp_utc": "2026-12-20T11:37:01+00:00",
   "fold_ids": [
     0,
     1,
