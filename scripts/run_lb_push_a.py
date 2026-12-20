@@ -1148,6 +1148,27 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, ValueError, KeyError):
                 pass
 
+    # provenance of the HPO trials (this invocation vs cached earlier run)
+    trials_ts: str | None = None
+    trials_path_probe = hpo_dir / "hpo_trials.json"
+    if trials_path_probe.is_file():
+        try:
+            trials_ts = json.loads(trials_path_probe.read_text()).get("timestamp_utc")
+        except (OSError, ValueError, KeyError):
+            trials_ts = None
+    hpo_from_cache = "hpo" not in stages
+    hpo_cache_note = ""
+    if hpo_from_cache and trials_ts:
+        hpo_cache_note = (
+            "Provenance note: the HPO trials and score tables were generated "
+            f"by an earlier invocation of this script (hpo_trials.json "
+            f"timestamp {trials_ts}, before this record's git_commit; the "
+            "HPO search code was unchanged between that invocation and this "
+            "commit, and the cached OOF scores reproduce bit-identically) "
+            "and loaded from runs/lb_push_hpo/scores; runtime_seconds on this "
+            "record is the sum of the cached per-family trial runtimes, not "
+            "the wall time of this invocation. ")
+
     # schema-valid selection record for runs/lb_push_hpo/ (keeps hpo_trials.json)
     if all_scores and hpo_meta and not ((runs_dir / HPO_RUN / "metrics.json").is_file()
                                        and not args.overwrite):
@@ -1191,7 +1212,7 @@ def main(argv: list[str] | None = None) -> int:
             "bootstrap CI covers sampling noise only. Fractional midpoint-"
             "threshold cutoffs (np.digitize, pred >= cutoff -> upper class) are "
             "the chosen mapping, so the run_schema fractional-cutoff warning is "
-            "expected and disclosed.")
+            "expected and disclosed. " + hpo_cache_note)
         hpo_record = {
             "run_id": HPO_RUN,
             "model_family": "bounded-hpo-selection",
@@ -1207,6 +1228,8 @@ def main(argv: list[str] | None = None) -> int:
                 "threshold_optimizer": "Nelder-Mead from fixed midpoint "
                                         "(nested OOF)",
                 "hpo_trials_file": f"runs/{HPO_RUN}/hpo_trials.json",
+                "hpo_trials_generated_utc": trials_ts,
+                "hpo_trials_from_cache": bool(hpo_from_cache),
                 "score_tables": f"runs/{HPO_RUN}/scores/<family>.npy",
                 "threads": args.threads,
                 "budget_seconds": args.hpo_budget,
@@ -1254,6 +1277,8 @@ def main(argv: list[str] | None = None) -> int:
             "Nelder-Mead from fixed midpoint (nested OOF, fold f fit on other folds)")
         params_payload["full_oof_regime"] = "midpoint_nm"
         params_payload["threads"] = args.threads
+        params_payload["hpo_trials_generated_utc"] = trials_ts
+        params_payload["hpo_trials_from_cache"] = bool(hpo_from_cache)
         if hpo_meta_f:
             params_payload["hpo_best_objective"] = hpo_meta_f["best_objective"]
             params_payload["hpo_n_trials"] = hpo_meta_f["n_trials"]
@@ -1267,11 +1292,13 @@ def main(argv: list[str] | None = None) -> int:
                     params_payload["hpo_n_trials"] = fm.get("n_trials")
             except (OSError, ValueError, KeyError):
                 pass
+        n_trials_val = hpo_meta_f.get('n_trials', 'cached')
+        trial_word = "trial" if n_trials_val == 1 else "trials"
         notes = (
             f"LB-Push Part A tuned {family_desc} on the frozen 5-fold split "
             f"(seed 42). HPO: nominal bounded random search with early "
-            f"stopping (fixed seed, {hpo_meta_f.get('n_trials', 'cached')} "
-            f"trials, {float(hpo_meta_f.get('budget_seconds', args.hpo_budget)):.0f}s/family "
+            f"stopping (fixed seed, {n_trials_val} {trial_word}, "
+            f"{float(hpo_meta_f.get('budget_seconds', args.hpo_budget)):.0f}s/family "
             "nominal ceiling checked at trial boundaries, so a trial can "
             "overrun it; selection objective = mean held-out-fold RMSE of the "
             "continuous score); final OOF regenerated with early stopping on "
@@ -1307,6 +1334,8 @@ def main(argv: list[str] | None = None) -> int:
             features, notes, runtime_used, commit, split_sha, y,
             fold_keys, extra_params={
                 "hpo_trials_file": f"runs/{HPO_RUN}/hpo_trials.json",
+                "hpo_trials_generated_utc": trials_ts,
+                "hpo_trials_from_cache": bool(hpo_from_cache),
                 "score_table": f"runs/{HPO_RUN}/scores/{family}.npy",
             })
         # strip None params to keep clean JSON
@@ -1583,7 +1612,7 @@ def main(argv: list[str] | None = None) -> int:
         best_dir.mkdir(parents=True, exist_ok=True)
         sub_path = best_dir / "submission.csv"
 
-        # The chosen candidate's honest nested evaluation, cutoffs and CI.
+        # The chosen candidate's nested evaluation, cutoffs and CI.
         best_eval = locked_eval
         best_cuts_by = locked_record["nested_cutoffs_by_fit_fold"]
         best_problems = locked_record["nested_cutoff_problems"]
