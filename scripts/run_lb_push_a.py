@@ -1164,7 +1164,9 @@ def main(argv: list[str] | None = None) -> int:
             f"by an earlier invocation of this script (hpo_trials.json "
             f"timestamp {trials_ts}, before this record's git_commit; the "
             "HPO search code was unchanged between that invocation and this "
-            "commit, and the cached OOF scores reproduce bit-identically) "
+            "commit, and the HPO/OOF pipeline is deterministic under the "
+            "recorded fixed-seed schedule; the cached OOF scores were not "
+            "re-run-and-compared here because the hpo stage was skipped) "
             "and loaded from runs/lb_push_hpo/scores; runtime_seconds on this "
             "record is the sum of the cached per-family trial runtimes, not "
             "the wall time of this invocation. ")
