@@ -215,9 +215,10 @@ def fit_specialist_oof(X: np.ndarray, y: np.ndarray, fold_ids: np.ndarray,
     n = len(y)
     s_low = np.full(n, np.nan, dtype=np.float64)
     low_probs = np.zeros((n, len(LABELS)), dtype=np.float64)
-    cw = specialist_class_weights(y)
+    cw_full = specialist_class_weights(y)  # logged reference only
     for fold in sorted({int(f) for f in fold_ids}):
         ho = fold_ids == fold
+        cw = specialist_class_weights(y[~ho])  # per fold: held-out prior never crosses
         yc = np.where(y[~ho] <= 3, 0, np.where(y[~ho] == 4, 1, 2))
         m = LGBMClassifier(random_state=SEED, verbosity=-1, n_jobs=threads,
                            force_row_wise=True, deterministic=True,
@@ -233,7 +234,7 @@ def fit_specialist_oof(X: np.ndarray, y: np.ndarray, fold_ids: np.ndarray,
         low_probs[ho, :3] = aligned
     if not np.all(np.isfinite(s_low)):
         raise RuntimeError("specialist produced non-finite OOF scores")
-    return s_low, low_probs, cw
+    return s_low, low_probs, cw_full
 
 
 def fit_gate_oof(X: np.ndarray, yb: np.ndarray, fold_ids: np.ndarray,
@@ -413,12 +414,28 @@ def main(argv: list[str] | None = None) -> int:
     s_main = np.load(score_dir / "lgbm_coral.npy")
     hpo_params = json.loads((score_dir / "params.json").read_text(encoding="utf-8"))
     coral_params = hpo_params["lgbm_coral"]
+    try:
+        incumbent_record = run_schema.load_metrics(runs_dir / INCUMBENT_RUN)
+    except (OSError, ValueError) as exc:
+        print(f"FATAL: cannot load runs/{INCUMBENT_RUN}/metrics.json: {exc}",
+              file=sys.stderr)
+        return 1
+    if "nested_oof_qwk" not in incumbent_record:
+        print(f"FATAL: runs/{INCUMBENT_RUN}/metrics.json has no nested_oof_qwk key",
+              file=sys.stderr)
+        return 1
+    incumbent_exact = float(incumbent_record["nested_oof_qwk"])
+    if abs(incumbent_exact - INCUMBENT_BAR_EXACT) > 1e-9:
+        print(f"FATAL: runs/{INCUMBENT_RUN}/metrics.json nested_oof_qwk "
+              f"{incumbent_exact:.12f} drifted from expected {INCUMBENT_BAR_EXACT:.12f}",
+              file=sys.stderr)
+        return 1
     baseline_pred, base_cuts_by, base_problems = lb.nested_cutoff_eval(
         s_main, y, fold_ids, lb.fit_quantile_then_refine)
     base_eval = evaluate_out_of_fold(y, baseline_pred, labels=LABELS_LIST, fold_ids=fold_ids)
-    if abs(base_eval["qwk"] - INCUMBENT_BAR_EXACT) > 1e-9:
+    if abs(base_eval["qwk"] - incumbent_exact) > 1e-9:
         print(f"FATAL: could not reproduce runs/{INCUMBENT_RUN}: got {base_eval['qwk']:.12f} "
-              f"vs recorded {INCUMBENT_BAR_EXACT:.12f}", file=sys.stderr)
+              f"vs recorded {incumbent_exact:.12f}", file=sys.stderr)
         return 1
     print(f"incumbent reproduced exactly: nested={base_eval['qwk']:.6f} "
           f"(runs/{INCUMBENT_RUN}) [{time.perf_counter() - t_start:.1f}s]")
@@ -447,8 +464,10 @@ def main(argv: list[str] | None = None) -> int:
         "CalibratedClassifierCV(isotonic, cv=3) fit per outer train fold only; "
         "specialist = 3-class {3,4,>=5} LGBM with sqrt-inverse-frequency class weights; "
         "main_probs from recomputed CORAL cum-probs (EV vs persisted s_main "
-        f"maxabs diff {coral_repro_maxdiff:.3e}). oof_qwk/fold_qwk of this record are the "
-        "midpoint-decoded gated score (schema metric keys), NOT the acceptance metric.")
+        f"maxabs diff {coral_repro_maxdiff:.3e}). oof_qwk/fold_qwk of this record are "
+        "the s_main midpoint-regime QWK (incumbent score decoded at fixed midpoints; "
+        "schema metric keys), NOT the acceptance metric. Cutoffs are the fixed "
+        "half-integer midpoints (threshold-style mapping).")
     mid_gated_pred = lb.apply_mid(s_main)
     mid_eval = evaluate_out_of_fold(y, mid_gated_pred, labels=LABELS_LIST, fold_ids=fold_ids)
     oof_dir = runs_dir / "gating_exp_oof"
@@ -468,6 +487,11 @@ def main(argv: list[str] | None = None) -> int:
             "gate_diagnostics": gate_diag,
             "coral_oof_reproduction_maxabs_diff_vs_persisted": coral_repro_maxdiff,
             "s_main_midpoint_regime_oof_qwk": float(mid_eval["qwk"]),
+            "schema_fill": {"metric_keys_carry": "s_main midpoint-regime QWK + MID_CUTOFFS",
+                            "reason": "run_schema requires oof_qwk/fold_qwk/cutoffs; "
+                                      "this record is a diagnostic"},
+            "specialist_class_weights_note": "fit weights are per-fold (train-part only); "
+                                             "logged values are the full-train reference",
         },
         gate_comp_note, time.perf_counter() - t0, commit, split_sha, features, len(y))
     comp_record["fold_qwk"] = mid_eval["fold_qwk"]
@@ -499,13 +523,17 @@ def main(argv: list[str] | None = None) -> int:
                                   "cuts_sanitized": cuts_full, "cuts_clean": cuts_ok,
                                   "cuts_why": cuts_why},
             "nested_params_by_fold": A["by_fold"],
-            "nm_powell_refinement_sensitivity": {
-                "nested_oof_qwk": float(pow_eval["qwk"]),
-                "note": "mandated (alpha,beta) + NM/Powell cutoff refit; diagnostic only"},
+            "nm_powell_full_alpha_beta_sensitivity": {
+                "qwk_not_nested": float(pow_eval["qwk"]),
+                "nested": False,
+                "note": "global (alpha,beta) fitted on all OOF rows (incl. each fold's "
+                        "own) + per-fold NM/Powell cutoff refit; diagnostic only, never "
+                        "a nested metric"},
         },
         "variant A hard_or_soft_gate_nm: mandated fit_gated_score_and_cutoffs per fold "
         "on other folds' OOF only (fold's own rows never fit alpha/beta/cuts); "
-        "cutoffs key = full-OOF fit sanitized.",
+        "cutoffs key = full-OOF fit sanitized. Cutoffs are fractional gated-score "
+        "boundaries (threshold-style mapping).",
         time.perf_counter() - tA, commit, split_sha, features, len(y))
     a_record["fold_qwk"] = A_eval["fold_qwk"]
     a_record["fold_n"] = A_eval["fold_n"]
@@ -549,7 +577,8 @@ def main(argv: list[str] | None = None) -> int:
         "variant B bayes_qwk_gate: gate_class_probs mixture of OOF CORAL probs and "
         "OOF low-specialist probs, decoded by bayes_qwk_decode (expected squared "
         "error under QWK loss). No fold-wise refit: every probability is already "
-        "out-of-fold, so the nested property holds by construction.",
+        "out-of-fold, so the nested property holds by construction. Cutoffs are "
+        "fractional gated-score boundaries (threshold-style mapping).",
         time.perf_counter() - tB, commit, split_sha, features, len(y))
     b_record["fold_qwk"] = B_eval["fold_qwk"]
     b_record["fold_n"] = B_eval["fold_n"]
@@ -577,10 +606,14 @@ def main(argv: list[str] | None = None) -> int:
             "gate_diagnostics": gate_diag,
             "policy": "diagnostics only — recall on 3/4/8 is never chased at the "
                       "expense of nested QWK (acceptance gate is QWK + CI on variants A/B)",
+            "schema_fill": {"metric_keys_carry": "s_main midpoint-regime QWK + MID_CUTOFFS",
+                            "reason": "run_schema requires oof_qwk/fold_qwk/cutoffs; "
+                                      "this record is a diagnostic"},
         },
         "tail diagnostics record. oof_qwk/fold_qwk/cutoffs keys carry the s_main "
         "midpoint-regime values solely to satisfy the schema metric keys; they are "
-        "NOT a model score for this record.",
+        "NOT a model score for this record. Cutoffs are the fixed half-integer "
+        "midpoints (threshold-style mapping).",
         time.perf_counter() - tC, commit, split_sha, features, len(y))
     c_record["fold_qwk"] = mid_eval["fold_qwk"]
     c_record["fold_n"] = mid_eval["fold_n"]
@@ -596,11 +629,19 @@ def main(argv: list[str] | None = None) -> int:
         {"name": "bayes_qwk_gate", "run": "gating_exp_bayes", "qwk": float(B_eval["qwk"]),
          "boot": B_boot, "pred": pred_bayes},
     ]
-    winner = max(variants, key=lambda v: v["qwk"])
-    beats_bar = winner["qwk"] > INCUMBENT_BAR and winner["qwk"] > base_eval["qwk"]
-    ci_positive = bool(winner["boot"]["ci_low"] > 0.0)
-    accepted = beats_bar and ci_positive and not args.skip_submission
+    def _qualifies(v: dict[str, Any]) -> bool:
+        return (v["qwk"] > INCUMBENT_BAR and v["qwk"] > float(base_eval["qwk"])
+                and bool(v["boot"]["ci_low"] > 0.0))
 
+    # mandate: a variant (any) beating bar AND CI lower bound > 0 triggers acceptance;
+    # winner for recording = best QWK among qualifying, else best overall.
+    qualifying = [v for v in variants if _qualifies(v)]
+    winner = (max(qualifying, key=lambda v: v["qwk"]) if qualifying
+              else max(variants, key=lambda v: v["qwk"]))
+    beats_bar = bool(qualifying)
+    accepted = beats_bar and not args.skip_submission
+
+    validation_rc = 0
     best_dir = runs_dir / "gating_exp_best"
     best_dir.mkdir(parents=True, exist_ok=True)
     best_eval = evaluate_out_of_fold(y, winner["pred"], labels=LABELS_LIST, fold_ids=fold_ids)
@@ -625,13 +666,19 @@ def main(argv: list[str] | None = None) -> int:
                                   "gamma": GAMMA, "cuts": cuts_full},
             "decision": "ACCEPTED" if accepted else "REJECTED",
             "rejection_reason": None if accepted else (
+                "some variant beat the bar with CI lower bound > 0 but submission "
+                "writing was skipped via --skip-submission (diagnostics run)"
+                if qualifying and args.skip_submission else
                 "no variant beat the incumbent nested OOF QWK "
-                f"{INCUMBENT_BAR_EXACT:.6f} with a 95% paired-bootstrap CI lower "
+                f"{incumbent_exact:.6f} with a 95% paired-bootstrap CI lower "
                 "bound > 0; runs/lb_push_best/submission.csv stays the Kaggle candidate"),
         },
-        "acceptance gate: winner must beat the reproduced incumbent nested OOF QWK "
-        "with bootstrap CI lower bound > 0. If REJECTED no submission.csv is written "
-        "here and main's runs/lb_push_best/submission.csv remains the Kaggle candidate.",
+        "acceptance gate: at least one variant must beat the reproduced incumbent "
+        "nested OOF QWK with a paired-bootstrap CI lower bound > 0. If REJECTED no "
+        "submission.csv is written here and main's runs/lb_push_best/submission.csv "
+        "remains the Kaggle candidate (a validate-failed candidate is kept only as "
+        "submission.csv.invalid). Cutoffs are fractional gated-score boundaries "
+        "(threshold-style mapping).",
         time.perf_counter() - t_start, commit, split_sha, features, len(y))
     best_record["fold_qwk"] = best_eval["fold_qwk"]
     best_record["fold_n"] = best_eval["fold_n"]
@@ -676,31 +723,40 @@ def main(argv: list[str] | None = None) -> int:
 
         sub = pd.DataFrame({"id": test["id"].to_numpy(dtype=np.int64),
                             "quality": np.asarray(pred_test, dtype=np.int64)})
-        sub_path = best_dir / "submission.csv"
-        sub.to_csv(sub_path, index=False)
+        cand_path = best_dir / "submission.csv.candidate"
+        sub.to_csv(cand_path, index=False)
         sub_validate = load_root_module("validate_submission")
-        rc = sub_validate.main(["--submission", str(sub_path),
+        rc = sub_validate.main(["--submission", str(cand_path),
                                 "--train", str(DATA_DIR / "train.csv")])
-        if rc != 0:
-            print(f"FATAL: validate_submission FAILED (exit {rc}); submission kept "
-                  f"for inspection but decision recorded INVALID", file=sys.stderr)
+        if rc == 0:
+            cand_path.rename(best_dir / "submission.csv")
+            best_record["params"]["submission_path"] = "runs/gating_exp_best/submission.csv"
+        else:
+            cand_path.rename(best_dir / "submission.csv.invalid")
+            print(f"FATAL: validate_submission FAILED (exit {rc}); candidate kept only "
+                  f"as runs/gating_exp_best/submission.csv.invalid; decision recorded "
+                  f"REJECTED", file=sys.stderr)
             best_record["params"]["decision"] = "REJECTED"
-            best_record["params"]["rejection_reason"] = f"validate_submission exit {rc}"
+            best_record["params"]["rejection_reason"] = (
+                f"validate_submission exit {rc}; submission NOT promoted")
+            best_record["params"]["submission_path"] = (
+                "runs/gating_exp_best/submission.csv.invalid (NOT shippable)")
             accepted = False
+            validation_rc = int(rc)
         best_record["params"]["submission_validated"] = bool(rc == 0)
-        best_record["params"]["submission_path"] = "runs/gating_exp_best/submission.csv"
         best_record["params"]["submission_census"] = {
             str(int(k)): int(v) for k, v in zip(*np.unique(pred_test, return_counts=True), strict=True)}
         best_record["params"]["refit_coral_iterations"] = coral_bis
         best_record["params"]["refit_runtime_seconds"] = round(time.perf_counter() - t_refit, 3)
-        print(f"submission written and {'validated' if rc == 0 else 'FAILED validation'}: {sub_path}")
+        print(f"submission {'validated and promoted to submission.csv' if rc == 0 else "kept only as submission.csv.invalid"} "
+              f"under runs/gating_exp_best/")
 
     run_schema.write_metrics(best_record, run_dir=best_dir, overwrite=args.overwrite)
     print(f"decision: {best_record['params']['decision']} "
           f"(winner={winner['name']} nested={winner['qwk']:.6f} "
           f"CI=({winner['boot']['ci_low']:+.6f},{winner['boot']['ci_high']:+.6f}))")
     print(f"total runtime {time.perf_counter() - t_start:.1f}s")
-    return 0
+    return validation_rc
 
 
 if __name__ == "__main__":
