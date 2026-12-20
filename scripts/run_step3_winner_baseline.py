@@ -354,7 +354,7 @@ def main(argv: list[str] | None = None) -> int:
     # AGENTS.md gate: validate the submission this run just wrote.
     sub_validate = load_root_module("validate_submission")
     rc = sub_validate.main(["--submission", str(submission_path),
-                            "--train", str(args.data_dir / "train.csv")])
+                            "--train", str(DATA_DIR / "train.csv")])
     if rc != 0:
         print(f"validate_submission FAILED on {submission_path} (exit {rc})",
               file=sys.stderr)
