@@ -360,6 +360,27 @@ def main(argv: list[str] | None = None) -> int:
         selected = {v.strip() for v in args.variants.split(",") if v.strip()}
         selected.add("control_xgb")
 
+    order = ["control_xgb", "lgbm_nm", "cat_nm", "xgb_ev", "xgb_coral",
+             "xgb_featratio", "xgb_targetenc", "xgb_de", "xgb_clip38",
+             "blend_equal", "blend_oofw"]
+
+    # Pair protection (mirrors run_step3_winner_baseline.py): refuse to rewrite
+    # any existing step4 record without --overwrite BEFORE anything is trained
+    # or written (wave-2 review N-1).
+    target_runs = [k for k in order if selected is None or k in selected]
+    if not args.skip_best:
+        target_runs.append("best")
+    if not args.overwrite:
+        existing = [str(args.runs_dir / f"step4_{rid}" / "metrics.json")
+                    for rid in target_runs
+                    if (args.runs_dir / f"step4_{rid}" / "metrics.json").exists()]
+        if existing:
+            print("refusing to touch existing records: "
+                  + ", ".join(existing)
+                  + "; pass --overwrite to regenerate the whole suite",
+                  file=sys.stderr)
+            return 1
+
     # ---------------- base OOF tables (also blend members) ----------------
     t0 = time.perf_counter()
     oof_xgb = oof_predictions(make_xgb_reg, X_raw, y, fold_ids)
@@ -672,25 +693,6 @@ def main(argv: list[str] | None = None) -> int:
                 "the held-out fold), then nested NM cutoffs.")
         else:
             raise ValueError(f"unknown variant {key!r}")
-
-    order = ["control_xgb", "lgbm_nm", "cat_nm", "xgb_ev", "xgb_coral",
-             "xgb_featratio", "xgb_targetenc", "xgb_de", "xgb_clip38",
-             "blend_equal", "blend_oofw"]
-    # Pair protection (mirrors run_step3_winner_baseline.py): before running
-    # anything, refuse to rewrite any existing step4 record without --overwrite.
-    target_runs = [k for k in order if selected is None or k in selected]
-    if not args.skip_best:
-        target_runs.append("best")
-    if not args.overwrite:
-        existing = [str(args.runs_dir / f"step4_{rid}" / "metrics.json")
-                    for rid in target_runs
-                    if (args.runs_dir / f"step4_{rid}" / "metrics.json").exists()]
-        if existing:
-            print("refusing to touch existing records: "
-                  + ", ".join(existing)
-                  + "; pass --overwrite to regenerate the whole suite",
-                  file=sys.stderr)
-            return 1
 
     for key in order:
         if selected is not None and key not in selected:

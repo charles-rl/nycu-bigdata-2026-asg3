@@ -146,6 +146,7 @@ OPTIONAL_KEYS: dict[str, tuple[type, ...]] = {
     "full_oof_nm_cutoffs": (list,),
     "full_oof_nm_clean": (bool,),
     "nested_cutoffs_by_fit_fold": (dict,),
+    "nested_cutoff_problems": (list,),
     "assignment_baseline_qwk": (dict,),
 }
 
