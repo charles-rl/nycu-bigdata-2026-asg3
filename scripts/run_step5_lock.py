@@ -377,7 +377,8 @@ def main(argv: list[str] | None = None) -> int:
                          and np.array_equal(prev["id"].to_numpy(),
                                             test["id"].to_numpy()))
         assert_repro("submission_vs_step4_best", identical,
-                     f"labels differ from {step4_sub}")
+                     f"labels {'identical to' if identical else 'differ from'} "
+                     f"{step4_sub}")
         print(f"submission identical to {step4_sub}: {identical}")
     else:
         assert_repro("submission_vs_step4_best", True,
